@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rétroplanning – Nadhir – TSMI (2026-2027)</title>
+  <style>
+    /* ============================================================
+       VARIABLES & RESET
+       Modifie ces couleurs pour changer le thème global
+    ============================================================ */
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #1E293B;
+      --text-muted: #64748B;
+      --text-light: #94A3B8;
+
+      /* Couleurs des catégories – modifie ici pour changer les couleurs des barres */
+      --color-prepa:       #3B82F6; /* Bleu – Prépa & Jalons */
+      --color-module:      #F59E0B; /* Orange – Modules Techniques */
+      --color-habilit:     #10B981; /* Vert – Habilitations */
+      --color-softskills:  #8B5CF6; /* Violet – Soft Skills */
+      --color-recherche:   #EF4444; /* Rouge – Recherche de stage */
+      --color-stage:       #B91C1C; /* Rouge foncé – Stage */
+      --color-projet:      #FBBF24; /* Jaune – Projet TSMI */
+      --color-postStage:   #FCD34D; /* Jaune clair – Modules post-stage */
+      --color-certif:      #D97706; /* Or – Certifications */
+      --color-conge:       #CBD5E1; /* Gris – Congés/Fériés */
+
+      --row-h: 36px;        /* Hauteur d'une ligne de tâche */
+      --header-h: 72px;     /* Hauteur de l'en-tête du calendrier */
+      --label-w: 240px;     /* Largeur de la colonne des noms de tâches */
+      --day-w: 5px;         /* Largeur d'un jour en pixels – augmente pour zoomer */
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      font-size: 13px;
+      line-height: 1.4;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ============================================================
+       EN-TÊTE
+    ============================================================ */
+    header {
+      background: var(--surface);
+      border-bottom: 2px solid var(--border);
+      padding: 20px 24px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .header-title h1 {
+      font-size: clamp(14px, 2.5vw, 20px);
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .header-title p {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Badge de progression */
+    .progress-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .progress-bar-wrap {
+      width: 80px;
+      height: 6px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--color-prepa), var(--color-habilit));
+      border-radius: 99px;
+      transition: width 0.6s ease;
+    }
+
+    /* Légende */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      padding: 10px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .legend-dot {
+      width: 10px; height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    /* ============================================================
+       CONTENEUR DU DIAGRAMME
+    ============================================================ */
+    .gantt-wrapper {
+      flex: 1;
+      overflow: auto;
+      padding: 0;
+    }
+
+    .gantt-container {
+      position: relative;
+      display: flex;
+      min-width: max-content;
+    }
+
+    /* Colonne de gauche – noms des tâches */
+    .gantt-labels {
+      width: var(--label-w);
+      flex-shrink: 0;
+      position: sticky;
+      left: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-right: 2px solid var(--border);
+    }
+
+    .gantt-labels .label-header {
+      height: var(--header-h);
+      display: flex;
+      align-items: flex-end;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .task-label {
+      height: var(--row-h);
+      display: flex;
+      align-items: center;
+      padding: 0 8px 0 12px;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      font-size: 11.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .task-label .cat-dot {
+      width: 8px; height: 8px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .task-label .task-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .task-label.group-header {
+      background: #F1F5F9;
+      font-weight: 700;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    /* Zone du calendrier */
+    .gantt-chart {
+      position: relative;
+      flex: 1;
+    }
+
+    /* En-tête avec les mois et les jours */
+    .gantt-header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      height: var(--header-h);
+      overflow: hidden;
+    }
+
+    .months-row {
+      display: flex;
+      height: 36px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .month-cell {
+      border-right: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+      background: #F8FAFC;
+    }
+
+    .days-row {
+      display: flex;
+      height: 36px;
+    }
+
+    .day-cell {
+      width: var(--day-w);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8px;
+      color: var(--text-light);
+      border-right: 1px solid transparent;
+    }
+
+    .day-cell.weekstart {
+      border-right: 1px solid #E2E8F0;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .day-cell.weekend {
+      background: #F8FAFC;
+    }
+
+    /* Corps des lignes */
+    .gantt-body {
+      position: relative;
+    }
+
+    .gantt-row {
+      height: var(--row-h);
+      display: flex;
+      align-items: center;
+      position: relative;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .gantt-row.group-header {
+      background: #F1F5F9;
+      height: var(--row-h);
+    }
+
+    /* Fond des jours (colonnes verticales) */
+    .day-bg {
+      position: absolute;
+      top: 0; bottom: 0;
+      flex-shrink: 0;
+    }
+
+    .day-bg.weekend-bg {
+      background: #F8FAFC;
+    }
+
+    .day-bg.conge-bg {
+      background: rgba(203, 213, 225, 0.35);
+    }
+
+    /* Barre de tâche */
+    .gantt-bar {
+      position: absolute;
+      height: 22px;
+      top: 50%;
+      transform: translateY(-50%);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: filter 0.15s, transform 0.15s;
+      display: flex;
+      align-items: center;
+      padding: 0 6px;
+      overflow: hidden;
+      font-size: 10px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.95);
+      white-space: nowrap;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+      z-index: 5;
+    }
+
+    .gantt-bar:hover {
+      filter: brightness(1.12);
+      transform: translateY(-50%) scaleY(1.08);
+      z-index: 15;
+    }
+
+    /* Jalons – losange */
+    .gantt-milestone {
+      position: absolute;
+      width: 14px; height: 14px;
+      top: 50%;
+      transform: translateY(-50%) rotate(45deg);
+      cursor: pointer;
+      z-index: 5;
+      transition: filter 0.15s, transform 0.15s;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    .gantt-milestone:hover {
+      filter: brightness(1.2);
+      transform: translateY(-50%) rotate(45deg) scale(1.3);
+      z-index: 15;
+    }
+
+    /* Trait de "aujourd'hui" */
+    .today-line {
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 2px;
+      background: #EF4444;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .today-label {
+      position: absolute;
+      top: 0;
+      transform: translateX(-50%);
+      background: #EF4444;
+      color: white;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 5px;
+      border-radius: 0 0 4px 4px;
+      white-space: nowrap;
+      z-index: 11;
+      pointer-events: none;
+    }
+
+    /* ============================================================
+       TOOLTIP
+    ============================================================ */
+    #tooltip {
+      position: fixed;
+      z-index: 1000;
+      background: #1E293B;
+      color: #F8FAFC;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      max-width: 240px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      line-height: 1.6;
+    }
+
+    #tooltip.visible { opacity: 1; }
+
+    #tooltip .tt-title {
+      font-weight: 700;
+      font-size: 13px;
+      margin-bottom: 4px;
+      color: #FFF;
+    }
+
+    #tooltip .tt-row {
+      display: flex;
+      gap: 6px;
+      color: #CBD5E1;
+      font-size: 11px;
+    }
+
+    #tooltip .tt-label {
+      color: #94A3B8;
+      min-width: 60px;
+    }
+
+    /* ============================================================
+       PIED DE PAGE
+    ============================================================ */
+    footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 12px 24px;
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .footer-badge {
+      background: var(--color-prepa);
+      color: white;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    /* ============================================================
+       RESPONSIVE
+    ============================================================ */
+    @media (max-width: 768px) {
+      :root {
+        --label-w: 140px;
+        --day-w: 4px;
+        --row-h: 30px;
+      }
+
+      .header-title h1 { font-size: 13px; }
+      .legend { padding: 8px 12px; }
+      .gantt-bar { height: 18px; font-size: 8px; }
+    }
+
+    /* Réduction du mouvement si l'utilisateur le préfère */
+    @media (prefers-reduced-motion: reduce) {
+      .gantt-bar, .gantt-milestone, .progress-bar-fill { transition: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ============================================================
+     EN-TÊTE
+============================================================ -->
+<header>
+  <div class="header-title">
+    <h1>Rétroplanning – Nadhir – TSMI (2026-2027)</h1>
+    <p>Parcours de formation Technicien Supérieur en Maintenance Industrielle · 12 mois</p>
+  </div>
+  <div class="progress-badge">
+    <span id="progress-pct">—</span>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+    <span style="color:var(--text-muted)">avancement</span>
+  </div>
+</header>
+
+<!-- Légende des catégories -->
+<div class="legend" id="legend"></div>
+
+<!-- ============================================================
+     DIAGRAMME
+============================================================ -->
+<div class="gantt-wrapper">
+  <div class="gantt-container" id="gantt-container">
+    <!-- Colonne des noms de tâches -->
+    <div class="gantt-labels" id="gantt-labels">
+      <div class="label-header">Tâches</div>
+    </div>
+    <!-- Zone du calendrier -->
+    <div class="gantt-chart" id="gantt-chart">
+      <div class="gantt-header" id="gantt-header"></div>
+      <div class="gantt-body" id="gantt-body"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Tooltip flottant -->
+<div id="tooltip">
+  <div class="tt-title" id="tt-title"></div>
+  <div class="tt-row"><span class="tt-label">Début</span><span id="tt-start"></span></div>
+  <div class="tt-row"><span class="tt-label">Fin</span><span id="tt-end"></span></div>
+  <div class="tt-row"><span class="tt-label">Durée</span><span id="tt-dur"></span></div>
+  <div class="tt-row" id="tt-dep-row"><span class="tt-label">Après</span><span id="tt-dep"></span></div>
+</div>
+
+<!-- ============================================================
+     PIED DE PAGE
+============================================================ -->
+<footer>
+  <span>Rétroplanning généré pour la soutenance TSMI · 2026-2027</span>
+  <span class="footer-badge">Prépa L'Industreet – Cohorte 56</span>
+</footer>
+
+<!-- ============================================================
+     JAVASCRIPT – Toute la logique du diagramme
+     Tu peux modifier les données dans la section DATA ci-dessous
+============================================================ -->
+<script>
+/* ============================================================
+   UTILITAIRES DE DATES
+============================================================ */
+// Crée un objet Date UTC à partir de "DD/MM/YYYY"
+function parseDate(str) {
+  const [d, m, y] = str.split('/').map(Number);
+  return new Date(Date.UTC(y, m - 1, d));
+}
+
+// Formate une date en "JJ/MM/AAAA"
+function fmt(d) {
+  return d.toLocaleDateString('fr-FR', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+// Nombre de jours entre deux dates (incluant le début, excluant la fin)
+function daysBetween(a, b) {
+  return Math.round((b - a) / 86400000);
+}
+
+// Ajoute N jours à une date
+function addDays(d, n) {
+  return new Date(d.getTime() + n * 86400000);
+}
+
+/* ============================================================
+   DATA – Modifie ici pour mettre à jour les tâches
+============================================================ */
+const START = parseDate('04/06/2026');
+const END   = parseDate('04/06/2027');
+
+// Congés et jours fériés (apparaissent en gris sur le fond)
+const CONGES = [
+  { label: 'Fête Nationale',  start: parseDate('14/07/2026'), end: parseDate('14/07/2026') },
+  { label: "Congés d'été",    start: parseDate('27/07/2026'), end: parseDate('14/08/2026') },
+  { label: 'Pont + Armistice',start: parseDate('10/11/2026'), end: parseDate('11/11/2026') },
+  { label: "Congés fin d'année", start: parseDate('23/12/2026'), end: parseDate('01/01/2027') },
+];
+
+// Couleurs des catégories
+const CAT = {
+  prepa:      { label: 'Prépa & Jalons',        color: '#3B82F6' },
+  module:     { label: 'Modules Techniques',     color: '#F59E0B' },
+  habilit:    { label: 'Habilitations',          color: '#10B981' },
+  softskills: { label: 'Ateliers Soft Skills',   color: '#8B5CF6' },
+  recherche:  { label: 'Recherche de stage',     color: '#EF4444' },
+  stage:      { label: 'Stage en entreprise',    color: '#B91C1C' },
+  projet:     { label: 'Projet TSMI',            color: '#FBBF24' },
+  postStage:  { label: 'Modules post-stage',     color: '#FCD34D' },
+  certif:     { label: 'Certifications & Validation', color: '#D97706' },
+  conge:      { label: 'Congés / Jours fériés', color: '#CBD5E1' },
+};
+
+// Définition de toutes les lignes du diagramme
+// type: 'group'  → ligne de titre de groupe (pas de barre)
+// type: 'task'   → barre normale
+// type: 'milestone' → losange ponctuel
+const ROWS = [
+  // ---- PRÉPA ----
+  { type:'group',  name:'① Prépa & Jalons',                    cat:'prepa' },
+  { type:'task',   name:'Prépa – Intégration & immersion',      cat:'prepa',      start:'04/06/2026', dur:30,  dep:'' },
+  { type:'task',   name:'Habilitation B0/H0(V) ⚡',            cat:'prepa',      start:'09/06/2026', dur:1,   dep:'Prépa' },
+  { type:'milestone', name:'Soutenance orale',                  cat:'prepa',      start:'24/06/2026',          dep:'Prépa' },
+  { type:'milestone', name:'Entrée en filière',                 cat:'prepa',      start:'04/07/2026',          dep:'Soutenance' },
+
+  // ---- MODULES ----
+  { type:'group',  name:'② Modules Techniques',                cat:'module' },
+  { type:'task',   name:'Module Électrique – Base',            cat:'module',     start:'04/07/2026', dur:14,  dep:'Entrée filière' },
+  { type:'task',   name:'Module Électrique – Approfondissement',cat:'module',    start:'18/07/2026', dur:14,  dep:'Base Élec' },
+  { type:'task',   name:'Module Électrique – Suite',           cat:'module',     start:'17/08/2026', dur:128, dep:'Approfondissement' },
+  { type:'task',   name:'Module Mécanique',                    cat:'module',     start:'17/08/2026', dur:128, dep:'Mod. Élec.' },
+  { type:'task',   name:'Module Pneumatique & Hydraulique',    cat:'module',     start:'18/09/2026', dur:96,  dep:'Mécanique' },
+  { type:'task',   name:'Module Automatisme',                  cat:'module',     start:'27/10/2026', dur:57,  dep:'Pneuma/Hydraul.' },
+
+  // ---- HABILITATIONS ----
+  { type:'group',  name:'③ Habilitations',                     cat:'habilit' },
+  { type:'task',   name:'Habilitation B1',                     cat:'habilit',    start:'16/11/2026', dur:4 },
+  { type:'task',   name:'Habilitation B2V',                    cat:'habilit',    start:'16/11/2026', dur:4 },
+  { type:'task',   name:'Habilitation BR',                     cat:'habilit',    start:'16/11/2026', dur:4 },
+  { type:'task',   name:'Habilitation BC',                     cat:'habilit',    start:'16/11/2026', dur:4 },
+
+  // ---- SOFT SKILLS ----
+  { type:'group',  name:'④ Ateliers Soft Skills',              cat:'softskills' },
+  { type:'task',   name:'Atelier CV',                          cat:'softskills', start:'23/11/2026', dur:1 },
+  { type:'task',   name:'Atelier LinkedIn',                    cat:'softskills', start:'30/11/2026', dur:1 },
+  { type:'task',   name:'Atelier Speech',                      cat:'softskills', start:'07/12/2026', dur:1 },
+  { type:'task',   name:"Atelier Entretien d'embauche",        cat:'softskills', start:'14/12/2026', dur:1 },
+
+  // ---- RECHERCHE DE STAGE ----
+  { type:'group',  name:'⑤ Recherche de Stage',                cat:'recherche' },
+  { type:'task',   name:'Recherche de stage',                  cat:'recherche',  start:'24/11/2026', dur:29 },
+
+  // ---- STAGE ----
+  { type:'group',  name:'⑥ Stage en Entreprise',               cat:'stage' },
+  { type:'task',   name:'Stage en entreprise',                 cat:'stage',      start:'05/01/2027', dur:60 },
+
+  // ---- PROJET TSMI ----
+  { type:'group',  name:'⑦ Projet TSMI',                       cat:'projet' },
+  { type:'task',   name:'Projet TSMI',                         cat:'projet',     start:'01/01/2027', dur:60, dep:'Modules terminés' },
+
+  // ---- MODULES POST-STAGE ----
+  { type:'group',  name:'⑧ Modules Post-Stage',                cat:'postStage' },
+  { type:'task',   name:'Suite modules (Méca, Pneuma, Auto, Élec)', cat:'postStage', start:'02/01/2027', dur:83 },
+
+  // ---- CERTIFICATIONS ----
+  { type:'group',  name:'⑨ Certifications & Validation',       cat:'certif' },
+  { type:'task',   name:'Passage certifications',              cat:'certif',     start:'15/03/2027', dur:11 },
+  { type:'task',   name:'Validation TSMI',                     cat:'certif',     start:'01/06/2027', dur:15 },
+];
+
+/* ============================================================
+   CONSTRUCTION DU DIAGRAMME
+============================================================ */
+const TOTAL_DAYS = daysBetween(START, END); // ≈ 365
+
+// Récupération du CSS var (pour lire --day-w en px)
+function getDayW() {
+  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--day-w')) || 5;
+}
+
+function build() {
+  const DAY_W = getDayW();
+  const ROW_H = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--row-h')) || 36;
+
+  // ---- LÉGENDE ----
+  const legendEl = document.getElementById('legend');
+  legendEl.innerHTML = '';
+  Object.entries(CAT).forEach(([key, val]) => {
+    const item = document.createElement('div');
+    item.className = 'legend-item';
+    item.innerHTML = `<div class="legend-dot" style="background:${val.color}"></div>${val.label}`;
+    legendEl.appendChild(item);
+  });
+
+  // ---- EN-TÊTE DU CALENDRIER (mois + jours) ----
+  const header = document.getElementById('gantt-header');
+  header.innerHTML = '';
+
+  const monthsRow = document.createElement('div');
+  monthsRow.className = 'months-row';
+  const daysRow = document.createElement('div');
+  daysRow.className = 'days-row';
+
+  // Grouper les jours par mois pour construire les cellules de mois
+  let curMonth = -1, curMonthStart = 0, curMonthCount = 0;
+  const monthCells = [];
+
+  for (let i = 0; i < TOTAL_DAYS; i++) {
+    const d = addDays(START, i);
+    const m = d.getUTCMonth();
+    if (m !== curMonth) {
+      if (curMonthCount > 0) {
+        monthCells.push({ month: curMonth, year: d.getUTCFullYear() - (m === 0 ? 1 : 0) + (m === 0 && curMonth === 11 ? 1 : 0), count: curMonthCount });
+      }
+      curMonth = m;
+      curMonthCount = 0;
+    }
+    curMonthCount++;
+
+    // Cellule jour
+    const isWeekend = d.getUTCDay() === 0 || d.getUTCDay() === 6;
+    const isMonday  = d.getUTCDay() === 1;
+    const isConge   = CONGES.some(c => d >= c.start && d <= c.end);
+    const dayN      = d.getUTCDate();
+
+    const dc = document.createElement('div');
+    dc.className = 'day-cell' + (isWeekend ? ' weekend' : '') + (isMonday ? ' weekstart' : '');
+    dc.style.width = DAY_W + 'px';
+    // Affiche le numéro du jour seulement si la largeur le permet
+    if (DAY_W >= 12) dc.textContent = dayN;
+    daysRow.appendChild(dc);
+  }
+  // Dernier mois
+  if (curMonthCount > 0) monthCells.push({ month: curMonth, year: addDays(START, TOTAL_DAYS - 1).getUTCFullYear(), count: curMonthCount });
+
+  const MONTH_NAMES = ['Jan','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc'];
+  monthCells.forEach(mc => {
+    const cell = document.createElement('div');
+    cell.className = 'month-cell';
+    cell.style.width = (mc.count * DAY_W) + 'px';
+    cell.textContent = MONTH_NAMES[mc.month] + ' ' + mc.year;
+    monthsRow.appendChild(cell);
+  });
+
+  header.appendChild(monthsRow);
+  header.appendChild(daysRow);
+
+  // ---- CORPS DU DIAGRAMME ----
+  const labelsEl = document.getElementById('gantt-labels');
+  const bodyEl   = document.getElementById('gantt-body');
+  labelsEl.innerHTML = '<div class="label-header">Tâches</div>';
+  bodyEl.innerHTML = '';
+
+  // Indicateur "aujourd'hui"
+  const today = new Date();
+  const todayUTC = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
+  const todayOffset = daysBetween(START, todayUTC);
+
+  if (todayOffset >= 0 && todayOffset <= TOTAL_DAYS) {
+    const tl = document.createElement('div');
+    tl.className = 'today-line';
+    tl.style.left = (todayOffset * DAY_W) + 'px';
+
+    const tlLabel = document.createElement('div');
+    tlLabel.className = 'today-label';
+    tlLabel.style.left = (todayOffset * DAY_W) + 'px';
+    tlLabel.textContent = "Aujourd'hui";
+
+    bodyEl.appendChild(tl);
+    bodyEl.appendChild(tlLabel);
+  }
+
+  // Construire les lignes
+  ROWS.forEach(row => {
+    // ---- Label ----
+    const labelDiv = document.createElement('div');
+    labelDiv.className = 'task-label' + (row.type === 'group' ? ' group-header' : '');
+
+    if (row.type !== 'group') {
+      const dot = document.createElement('div');
+      dot.className = 'cat-dot';
+      dot.style.background = CAT[row.cat].color;
+      labelDiv.appendChild(dot);
+    }
+
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'task-name';
+    nameSpan.textContent = row.name;
+    nameSpan.title = row.name;
+    labelDiv.appendChild(nameSpan);
+    labelsEl.appendChild(labelDiv);
+
+    // ---- Ligne du calendrier ----
+    const rowDiv = document.createElement('div');
+    rowDiv.className = 'gantt-row' + (row.type === 'group' ? ' group-header' : '');
+    rowDiv.style.width = (TOTAL_DAYS * DAY_W) + 'px';
+
+    // Fond des jours (week-end + congés)
+    for (let i = 0; i < TOTAL_DAYS; i++) {
+      const d = addDays(START, i);
+      const isWeekend = d.getUTCDay() === 0 || d.getUTCDay() === 6;
+      const isConge   = CONGES.some(c => d >= c.start && d <= c.end);
+
+      if (isConge || isWeekend) {
+        const bg = document.createElement('div');
+        bg.className = 'day-bg ' + (isConge ? 'conge-bg' : 'weekend-bg');
+        bg.style.left  = (i * DAY_W) + 'px';
+        bg.style.width = DAY_W + 'px';
+        rowDiv.appendChild(bg);
+      }
+    }
+
+    // Barre ou jalon
+    if (row.type === 'task' && row.start) {
+      const sDate = parseDate(row.start);
+      const eDate = addDays(sDate, row.dur || 1);
+      const offset = daysBetween(START, sDate);
+      const width  = (row.dur || 1) * DAY_W;
+
+      const bar = document.createElement('div');
+      bar.className = 'gantt-bar';
+      bar.style.left    = offset * DAY_W + 'px';
+      bar.style.width   = Math.max(width, 4) + 'px';
+      bar.style.background = CAT[row.cat].color;
+
+      // Texte dans la barre (uniquement si assez large)
+      if (width > 30) {
+        bar.textContent = row.name.replace(' ⚡','') + (row.name.includes('⚡') ? ' ⚡' : '');
+      }
+
+      // Tooltip
+      attachTooltip(bar, row.name, sDate, eDate, row.dur, row.dep);
+      rowDiv.appendChild(bar);
+    }
+
+    if (row.type === 'milestone' && row.start) {
+      const sDate  = parseDate(row.start);
+      const offset = daysBetween(START, sDate);
+
+      const ms = document.createElement('div');
+      ms.className = 'gantt-milestone';
+      ms.style.left       = (offset * DAY_W - 7) + 'px';
+      ms.style.background = CAT[row.cat].color;
+
+      attachTooltip(ms, '🔷 ' + row.name, sDate, sDate, 0, row.dep);
+      rowDiv.appendChild(ms);
+    }
+
+    bodyEl.appendChild(rowDiv);
+  });
+
+  // ---- PROGRESSION ----
+  if (todayOffset >= 0) {
+    const pct = Math.min(100, Math.round((todayOffset / TOTAL_DAYS) * 100));
+    document.getElementById('progress-pct').textContent = pct + '%';
+    document.getElementById('progress-fill').style.width = pct + '%';
+  } else {
+    document.getElementById('progress-pct').textContent = 'Non démarré';
+  }
+}
+
+/* ============================================================
+   TOOLTIP
+============================================================ */
+const tooltip  = document.getElementById('tooltip');
+const ttTitle  = document.getElementById('tt-title');
+const ttStart  = document.getElementById('tt-start');
+const ttEnd    = document.getElementById('tt-end');
+const ttDur    = document.getElementById('tt-dur');
+const ttDepRow = document.getElementById('tt-dep-row');
+const ttDep    = document.getElementById('tt-dep');
+
+function attachTooltip(el, name, startD, endD, dur, dep) {
+  el.addEventListener('mouseenter', e => {
+    ttTitle.textContent = name;
+    ttStart.textContent = fmt(startD);
+    ttEnd.textContent   = dur > 0 ? fmt(addDays(endD, -1)) : fmt(startD);
+    ttDur.textContent   = dur > 0 ? dur + ' jour' + (dur > 1 ? 's' : '') : 'Jalon';
+
+    if (dep) {
+      ttDepRow.style.display = 'flex';
+      ttDep.textContent = dep;
+    } else {
+      ttDepRow.style.display = 'none';
+    }
+
+    tooltip.classList.add('visible');
+    moveTooltip(e);
+  });
+
+  el.addEventListener('mousemove', moveTooltip);
+
+  el.addEventListener('mouseleave', () => {
+    tooltip.classList.remove('visible');
+  });
+}
+
+function moveTooltip(e) {
+  const pad = 12;
+  let x = e.clientX + pad;
+  let y = e.clientY + pad;
+  const tw = tooltip.offsetWidth  || 200;
+  const th = tooltip.offsetHeight || 100;
+  if (x + tw > window.innerWidth)  x = e.clientX - tw - pad;
+  if (y + th > window.innerHeight) y = e.clientY - th - pad;
+  tooltip.style.left = x + 'px';
+  tooltip.style.top  = y + 'px';
+}
+
+/* ============================================================
+   LANCEMENT
+============================================================ */
+build();
+
+// Rebuild si la fenêtre est redimensionnée (pour recalculer les positions)
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(build, 200);
+});
+</script>
+</body>
+</html>
