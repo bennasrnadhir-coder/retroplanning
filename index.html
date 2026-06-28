@@ -1,498 +1,771 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Retroplanning - Nadhir - TSMI (2026-2027)</title>
-  <style>
-    :root {
-      --bg: #F8FAFC; --surface: #FFFFFF; --border: #E2E8F0;
-      --text: #1E293B; --text-muted: #64748B; --text-light: #94A3B8;
-      --row-h: 36px; --header-h: 72px; --label-w: 250px; --day-w: 5px;
-    }
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 13px; line-height: 1.4; min-height: 100vh; display: flex; flex-direction: column; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Gantt — Programme TSMI 2026-2027</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+:root{
+  --bg:#0b1120;
+  --panel:#131c2e;
+  --panel2:#0e1525;
+  --border:#1e2d45;
+  --borderl:rgba(30,45,69,.55);
+  --text:#dde6f0;
+  --muted:#7a9ab8;
+  --dim:#4a6480;
+  --rh:38px;
+  --hh:62px;
+  --lw:248px;
+  --today:#f87171
+}
+body{
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  display:flex;
+  flex-direction:column;
+  height:100vh
+}
 
-    header { background: var(--surface); border-bottom: 2px solid var(--border); padding: 20px 24px 16px; position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-    .header-title h1 { font-size: clamp(14px, 2.5vw, 20px); font-weight: 700; letter-spacing: -0.02em; }
-    .header-title p { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
-    .progress-badge { display: flex; align-items: center; gap: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; font-size: 12px; white-space: nowrap; }
-    .progress-bar-wrap { width: 80px; height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; }
-    .progress-bar-fill { height: 100%; background: linear-gradient(90deg, #3B82F6, #10B981); border-radius: 99px; transition: width 0.6s ease; }
+/* ── Title bar ── */
+#tb{
+  background:var(--panel);
+  border-bottom:1px solid var(--border);
+  padding:10px 18px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-shrink:0;
+  min-height:50px
+}
+#tb h1{font-size:.98rem;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+#tb .sep{color:var(--border);font-size:1.1rem;flex-shrink:0}
+#tb .sub{font-size:.72rem;color:var(--muted);white-space:nowrap}
+.ml{margin-left:auto;display:flex;align-items:center;gap:8px}
+#btn-today{
+  background:rgba(59,130,246,.12);
+  border:1px solid rgba(59,130,246,.4);
+  color:#93c5fd;
+  padding:3px 12px;
+  border-radius:20px;
+  font-size:.68rem;
+  font-weight:600;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:background .15s
+}
+#btn-today:hover{background:rgba(59,130,246,.25)}
+.tpill{
+  background:rgba(248,113,113,.1);
+  border:1px solid rgba(248,113,113,.4);
+  color:#fca5a5;
+  padding:3px 10px;
+  border-radius:20px;
+  font-size:.68rem;
+  font-weight:600
+}
 
-    .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 10px 24px; background: var(--surface); border-bottom: 1px solid var(--border); }
-    .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-muted); }
-    .legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+/* ── Zoom bar ── */
+#zb{
+  background:var(--panel2);
+  border-bottom:1px solid var(--border);
+  padding:6px 18px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-shrink:0;
+  font-size:.71rem;
+  color:var(--muted)
+}
+#zb label{white-space:nowrap}
+#zb input[type=range]{width:88px;accent-color:#3b82f6;cursor:pointer}
+#zv{color:var(--text);font-weight:700;min-width:28px}
+.hint{margin-left:auto;color:var(--dim);font-size:.64rem}
 
-    .gantt-wrapper { flex: 1; overflow: auto; }
-    .gantt-container { position: relative; display: flex; min-width: max-content; }
+/* ── Main ── */
+#gm{flex:1;display:flex;overflow:hidden}
 
-    .gantt-labels { width: var(--label-w); flex-shrink: 0; position: sticky; left: 0; z-index: 20; background: var(--surface); border-right: 2px solid var(--border); }
-    .gantt-labels .label-header { height: var(--header-h); display: flex; align-items: flex-end; padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
-    .task-label { height: var(--row-h); display: flex; align-items: center; padding: 0 8px 0 12px; gap: 6px; border-bottom: 1px solid var(--border); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .task-label .cat-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
-    .task-label .task-name { overflow: hidden; text-overflow: ellipsis; }
-    .task-label.group-header { background: #F1F5F9; font-weight: 700; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+/* ── Left panel ── */
+#lp{
+  width:var(--lw);
+  min-width:var(--lw);
+  flex-shrink:0;
+  display:flex;
+  flex-direction:column;
+  border-right:2px solid var(--border);
+  background:var(--panel);
+  z-index:10
+}
+#lh{
+  height:var(--hh);
+  flex-shrink:0;
+  background:var(--panel2);
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:flex-end;
+  padding:0 14px 10px;
+  font-size:.59rem;
+  font-weight:800;
+  letter-spacing:.11em;
+  text-transform:uppercase;
+  color:var(--dim)
+}
+#lb{flex:1;overflow:hidden}
+#li{will-change:transform}
 
-    .gantt-chart { position: relative; flex: 1; }
-    .gantt-header { position: sticky; top: 0; z-index: 10; background: var(--surface); border-bottom: 1px solid var(--border); height: var(--header-h); overflow: hidden; }
-    .months-row { display: flex; height: 36px; border-bottom: 1px solid var(--border); }
-    .month-cell { border-right: 1px solid var(--border); display: flex; align-items: center; padding: 0 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; flex-shrink: 0; background: #F8FAFC; }
-    .days-row { display: flex; height: 36px; }
-    .day-cell { flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 8px; color: var(--text-light); }
-    .day-cell.weekstart { border-left: 1px solid #E2E8F0; font-weight: 600; color: var(--text-muted); }
-    .day-cell.weekend { background: #F8FAFC; }
-    .day-cell.conge-day { background: rgba(203,213,225,0.55); }
+/* ── Left rows ── */
+.lr{
+  height:var(--rh);
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  padding:0 12px;
+  font-size:.73rem;
+  overflow:hidden;
+  transition:background .1s
+}
+.lr:hover:not(.cath){background:rgba(255,255,255,.03)}
+.lr.cath{
+  background:var(--panel2);
+  font-size:.59rem;
+  font-weight:800;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--dim)
+}
+.lr.msr{font-style:italic;color:var(--muted);font-size:.7rem}
+.rdot{width:7px;height:7px;border-radius:1.5px;margin-right:8px;flex-shrink:0}
+.rdia{
+  width:9px;height:9px;
+  transform:rotate(45deg);
+  border:2px solid;
+  border-radius:0;
+  margin-right:10px;
+  flex-shrink:0;
+  background:transparent
+}
+.rlbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
 
-    .gantt-body { position: relative; }
-    .gantt-row { height: var(--row-h); position: relative; border-bottom: 1px solid var(--border); }
-    .gantt-row.group-header { background: #F1F5F9; }
+/* ── Right panel ── */
+#rp{flex:1;display:flex;flex-direction:column;overflow:hidden}
 
-    /* Fond par jour */
-    .day-bg { position: absolute; top: 0; bottom: 0; }
-    .day-bg.weekend-bg { background: #F8FAFC; }
-    .day-bg.conge-bg { background: rgba(203,213,225,0.4); }
+/* ── Right header ── */
+#rh{
+  height:var(--hh);
+  flex-shrink:0;
+  overflow:hidden;
+  background:var(--panel2);
+  border-bottom:1px solid var(--border);
+  position:relative
+}
+#hi{position:absolute;top:0;left:0;height:var(--hh);will-change:transform}
+#ms,#ws{position:absolute;left:0;display:flex;height:31px}
+#ms{top:0}
+#ws{top:31px}
 
-    /* Barre : segments colores */
-    .gantt-bar-seg {
-      position: absolute; height: 22px;
-      top: 50%; transform: translateY(-50%);
-      pointer-events: none; z-index: 5;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.12);
-      transition: filter 0.12s;
-    }
-    .gantt-bar-seg.seg-first { border-radius: 4px 0 0 4px; }
-    .gantt-bar-seg.seg-last  { border-radius: 0 4px 4px 0; }
-    .gantt-bar-seg.seg-only  { border-radius: 4px; }
+.mc{
+  position:absolute;top:0;height:100%;
+  display:flex;align-items:center;justify-content:center;
+  border-right:1px solid var(--border);
+  font-size:.65rem;font-weight:700;
+  letter-spacing:.04em;text-transform:uppercase;
+  color:var(--muted);padding:0 4px;
+  overflow:hidden
+}
+.wc{
+  position:absolute;top:0;height:100%;
+  display:flex;align-items:center;justify-content:center;
+  border-right:1px solid var(--borderl);
+  font-size:.58rem;color:var(--dim);overflow:hidden
+}
 
-    /* Zone de hover transparente */
-    .gantt-bar-hover {
-      position: absolute; top: 0; height: var(--row-h);
-      cursor: pointer; z-index: 6;
-    }
-    .gantt-bar-hover:hover ~ .gantt-bar-seg { filter: brightness(1.14); }
+/* ── Today marker in header ── */
+.hdr-today{
+  position:absolute;
+  top:0;height:100%;
+  width:2px;
+  background:rgba(248,113,113,.5);
+  pointer-events:none;
+  z-index:5
+}
 
-    /* Label texte flottant sur la barre */
-    .gantt-bar-label {
-      position: absolute; height: 22px; top: 50%; transform: translateY(-50%);
-      display: flex; align-items: center; padding: 0 6px;
-      font-size: 10px; font-weight: 600;
-      color: rgba(255,255,255,0.95); text-shadow: 0 1px 2px rgba(0,0,0,0.25);
-      pointer-events: none; overflow: hidden; white-space: nowrap; z-index: 7;
-    }
+/* ── Right body ── */
+#rb{flex:1;overflow:auto;position:relative}
+#gd{position:relative}
 
-    /* Jalon */
-    .gantt-milestone {
-      position: absolute; width: 14px; height: 14px;
-      top: 50%; transform: translateY(-50%) rotate(45deg);
-      cursor: pointer; z-index: 5; transition: filter 0.15s, transform 0.15s;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-    }
-    .gantt-milestone:hover { filter: brightness(1.2); transform: translateY(-50%) rotate(45deg) scale(1.3); z-index: 15; }
+/* Grid lines */
+.vgm,.vgw{position:absolute;top:0;bottom:0;pointer-events:none}
+.vgm{width:1px;background:var(--border);z-index:0}
+.vgw{width:1px;background:var(--borderl);z-index:0}
 
-    /* Ligne aujourd'hui */
-    .today-line { position: absolute; top: 0; bottom: 0; width: 2px; background: #EF4444; z-index: 10; pointer-events: none; }
-    .today-label { position: absolute; top: 0; transform: translateX(-50%); background: #EF4444; color: white; font-size: 9px; font-weight: 700; padding: 2px 5px; border-radius: 0 0 4px 4px; white-space: nowrap; z-index: 11; pointer-events: none; }
+/* Holiday zones */
+.hz{
+  position:absolute;top:0;bottom:0;
+  background:rgba(71,85,105,.16);
+  border-left:1px dashed rgba(100,116,139,.28);
+  border-right:1px dashed rgba(100,116,139,.28);
+  pointer-events:none;z-index:1
+}
 
-    /* Tooltip */
-    #tooltip { position: fixed; z-index: 1000; background: #1E293B; color: #F8FAFC; padding: 10px 14px; border-radius: 8px; font-size: 12px; max-width: 270px; pointer-events: none; opacity: 0; transition: opacity 0.15s; box-shadow: 0 8px 24px rgba(0,0,0,0.25); line-height: 1.7; }
-    #tooltip.visible { opacity: 1; }
-    #tooltip .tt-title { font-weight: 700; font-size: 13px; margin-bottom: 5px; color: #FFF; }
-    #tooltip .tt-row { display: flex; gap: 6px; color: #CBD5E1; font-size: 11px; }
-    #tooltip .tt-label { color: #94A3B8; min-width: 90px; }
-    #tooltip .tt-note { margin-top: 6px; font-size: 10px; color: #FCD34D; font-style: italic; }
+/* Today line */
+#tdl{
+  position:absolute;top:0;bottom:0;
+  width:2px;
+  background:linear-gradient(180deg,var(--today) 0%,rgba(248,113,113,.12) 100%);
+  pointer-events:none;z-index:6
+}
 
-    footer { background: var(--surface); border-top: 1px solid var(--border); padding: 12px 24px; font-size: 11px; color: var(--text-muted); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-    .footer-badge { background: #3B82F6; color: white; padding: 3px 10px; border-radius: 999px; font-size: 10px; font-weight: 600; }
+/* Task rows */
+.row{
+  height:var(--rh);
+  border-bottom:1px solid var(--border);
+  position:relative;z-index:2;
+  background:transparent
+}
+.row.alt{background:rgba(255,255,255,.01)}
+.row.cath{background:rgba(11,17,32,.55)}
+.row:hover:not(.cath){background:rgba(255,255,255,.025)}
 
-    @media (max-width: 768px) { :root { --label-w: 140px; --day-w: 4px; --row-h: 30px; } .header-title h1 { font-size: 13px; } }
-    @media (prefers-reduced-motion: reduce) { .gantt-milestone, .progress-bar-fill { transition: none; } }
-  </style>
+/* Bars */
+.bar{
+  position:absolute;
+  top:50%;transform:translateY(-50%);
+  height:22px;border-radius:3px;
+  z-index:3;cursor:pointer;
+  display:flex;align-items:center;
+  padding:0 7px;
+  font-size:.6rem;font-weight:600;
+  color:rgba(255,255,255,.9);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  transition:filter .12s,box-shadow .12s;
+  box-shadow:0 1px 4px rgba(0,0,0,.4)
+}
+.bar:hover{
+  filter:brightness(1.22) saturate(1.1);
+  box-shadow:0 3px 14px rgba(0,0,0,.45);
+  z-index:10;transform:translateY(calc(-50% - 1px))
+}
+.bar.val{
+  opacity:.75;
+  background-image:repeating-linear-gradient(
+    -45deg,transparent,transparent 4px,
+    rgba(255,255,255,.18) 4px,rgba(255,255,255,.18) 8px
+  )
+}
+
+/* Diamonds */
+.dm{
+  position:absolute;top:50%;
+  width:13px;height:13px;
+  transform:translate(-50%,-50%) rotate(45deg);
+  border:2.5px solid currentColor;
+  background:var(--bg);
+  z-index:4;cursor:pointer;
+  transition:transform .12s,filter .12s
+}
+.dm:hover{
+  transform:translate(-50%,-50%) rotate(45deg) scale(1.5);
+  filter:brightness(1.4);z-index:10
+}
+
+/* Tooltip */
+#tt{
+  position:fixed;
+  background:rgba(13,21,36,.97);
+  border:1px solid #2a3e57;
+  border-radius:8px;
+  padding:10px 14px;
+  font-size:.75rem;
+  pointer-events:none;
+  opacity:0;transition:opacity .12s;
+  z-index:9999;
+  max-width:265px;
+  box-shadow:0 8px 28px rgba(0,0,0,.6);
+  line-height:1.45
+}
+#tt.show{opacity:1}
+.ttn{font-weight:700;font-size:.8rem;margin-bottom:4px;color:var(--text)}
+.ttb{
+  display:inline-block;
+  padding:2px 9px;border-radius:20px;
+  font-size:.62rem;font-weight:700;
+  margin-bottom:7px
+}
+.ttl{color:var(--muted);margin-top:3px;font-size:.71rem}
+.ttl b{color:var(--text);font-weight:600}
+.ttnote{
+  margin-top:7px;padding-top:7px;
+  border-top:1px solid var(--border);
+  color:var(--dim);font-size:.67rem;white-space:pre-line
+}
+
+/* Legend */
+#leg{
+  background:var(--panel);
+  border-top:1px solid var(--border);
+  padding:8px 18px;
+  display:flex;flex-wrap:wrap;gap:11px;align-items:center;
+  flex-shrink:0
+}
+.lsec{
+  font-size:.58rem;font-weight:800;
+  letter-spacing:.09em;text-transform:uppercase;color:var(--dim)
+}
+.li{
+  display:flex;align-items:center;gap:5px;
+  font-size:.68rem;color:var(--muted)
+}
+.lc{width:11px;height:11px;border-radius:2px;flex-shrink:0}
+.ld{
+  width:9px;height:9px;
+  transform:rotate(45deg);
+  border:2px solid var(--muted)
+}
+.lhol{
+  width:11px;height:11px;border-radius:2px;
+  background:rgba(100,116,139,.25);
+  border:1px dashed rgba(100,116,139,.6)
+}
+.ltd{width:2px;height:12px;background:var(--today);border-radius:1px}
+
+/* Scrollbar */
+#rb::-webkit-scrollbar{width:7px;height:7px}
+#rb::-webkit-scrollbar-track{background:var(--bg)}
+#rb::-webkit-scrollbar-thumb{background:#1e2d45;border-radius:4px}
+#rb::-webkit-scrollbar-thumb:hover{background:#2a3e57}
+#rb::-webkit-scrollbar-corner{background:var(--bg)}
+
+/* Mobile */
+@media(max-width:640px){
+  :root{--lw:148px;--rh:34px;--hh:52px}
+  #tb h1{font-size:.82rem}
+  .tpill,.hint{display:none}
+  .lr{font-size:.63rem;padding:0 7px}
+  #lh{padding:0 8px 8px;font-size:.54rem}
+  #leg{padding:6px 10px;gap:8px}
+  .li{font-size:.61rem}
+  #zb input[type=range]{width:70px}
+}
+</style>
 </head>
 <body>
 
-<header>
-  <div class="header-title">
-    <h1>Retroplanning &ndash; Nadhir &ndash; TSMI (2026-2027)</h1>
-    <p>Parcours de formation Technicien Superieur en Maintenance Industrielle &middot; 12 mois</p>
-  </div>
-  <div class="progress-badge">
-    <span id="progress-pct">&mdash;</span>
-    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-fill" style="width:0%"></div></div>
-    <span style="color:var(--text-muted)">avancement</span>
-  </div>
-</header>
-
-<div class="legend" id="legend"></div>
-
-<div class="gantt-wrapper">
-  <div class="gantt-container">
-    <div class="gantt-labels" id="gantt-labels">
-      <div class="label-header">Taches</div>
-    </div>
-    <div class="gantt-chart" id="gantt-chart">
-      <div class="gantt-header" id="gantt-header"></div>
-      <div class="gantt-body" id="gantt-body"></div>
-    </div>
+<div id="tb">
+  <h1>📋 Diagramme de Gantt — Programme TSMI</h1>
+  <span class="sep">|</span>
+  <span class="sub">04 juin 2026 → juin 2027</span>
+  <div class="ml">
+    <button id="btn-today">📍 Aujourd'hui</button>
+    <span class="tpill">23 juin 2026</span>
   </div>
 </div>
 
-<div id="tooltip">
-  <div class="tt-title" id="tt-title"></div>
-  <div class="tt-row"><span class="tt-label">Debut</span><span id="tt-start"></span></div>
-  <div class="tt-row"><span class="tt-label">Fin</span><span id="tt-end"></span></div>
-  <div class="tt-row"><span class="tt-label">Jours travailles</span><span id="tt-dur"></span></div>
-  <div class="tt-row" id="tt-cng-row" style="display:none"><span class="tt-label">Conges sautes</span><span id="tt-cng"></span></div>
-  <div class="tt-row" id="tt-dep-row" style="display:none"><span class="tt-label">Apres</span><span id="tt-dep"></span></div>
-  <div class="tt-note" id="tt-note" style="display:none"></div>
+<div id="zb">
+  <label for="zoom">Zoom :</label>
+  <input type="range" id="zoom" min="1.5" max="9" step="0.5" value="3.5">
+  <span id="zv">3.5×</span>
+  <div class="hint">Survolez une barre pour les détails · Défilez horizontalement pour naviguer</div>
 </div>
 
-<footer>
-  <span>Retroplanning genere pour la soutenance TSMI &middot; 2026-2027</span>
-  <span class="footer-badge">Prepa L'Industreet &ndash; Cohorte 56</span>
-</footer>
+<div id="gm">
+  <div id="lp">
+    <div id="lh">Tâches &amp; Jalons</div>
+    <div id="lb"><div id="li"></div></div>
+  </div>
+  <div id="rp">
+    <div id="rh">
+      <div id="hi">
+        <div id="ms"></div>
+        <div id="ws"></div>
+      </div>
+    </div>
+    <div id="rb"><div id="gd"></div></div>
+  </div>
+</div>
+
+<div id="leg">
+  <span class="lsec">Catégories :</span>
+  <div class="li"><span class="lc" style="background:#3b82f6"></span>Prépa &amp; Jalons</div>
+  <div class="li"><span class="lc" style="background:#f97316"></span>Modules techniques</div>
+  <div class="li"><span class="lc" style="background:#22c55e"></span>Habilitations</div>
+  <div class="li"><span class="lc" style="background:#a855f7"></span>Ateliers soft skills</div>
+  <div class="li"><span class="lc" style="background:#ef4444"></span>Stage &amp; Recherche</div>
+  <div class="li"><span class="lc" style="background:#eab308"></span>Projet TSMI</div>
+  <div class="li"><span class="lc" style="background:#fb923c"></span>Modules post-stage</div>
+  <div class="li"><span class="lc" style="background:#f59e0b"></span>Certifications</div>
+  <span class="lsec" style="margin-left:6px">Symboles :</span>
+  <div class="li"><span class="lhol"></span>Congés / Fériés</div>
+  <div class="li"><span class="ld"></span>Jalon</div>
+  <div class="li"><span class="ltd"></span>Aujourd'hui</div>
+</div>
+
+<div id="tt"></div>
 
 <script>
-/* ---- UTILITAIRES ---- */
-function pd(s) { var p=s.split('/'); return new Date(Date.UTC(+p[2],+p[1]-1,+p[0])); }
-function fmt(d) { return d.toLocaleDateString('fr-FR',{timeZone:'UTC',day:'2-digit',month:'2-digit',year:'numeric'}); }
-function diff(a,b) { return Math.round((b-a)/86400000); }
-function addD(d,n) { return new Date(d.getTime()+n*86400000); }
+(function(){
+'use strict';
 
-/* ---- DATA ---- */
-var START = pd('04/06/2026');
-var END   = pd('04/06/2027');
+/* ═══ CONSTANTS ════════════════════════════════════════════════ */
+const START  = new Date(2026,5,4);   // 4 Jun 2026
+const TODAY  = new Date(2026,5,23);  // 23 Jun 2026
+const ROW_H  = 38;
 
-// Periodes de conges : aucune activite possible pendant ces jours
-var CONGES = [
-  { label:'Fete Nationale',    s: pd('14/07/2026'), e: pd('14/07/2026') },
-  { label:'Conges ete',        s: pd('27/07/2026'), e: pd('14/08/2026') },
-  { label:'Pont + Armistice',  s: pd('10/11/2026'), e: pd('11/11/2026') },
-  { label:'Conges fin annee',  s: pd('23/12/2026'), e: pd('01/01/2027') }
-];
+function D(y,m,day){return new Date(y,m-1,day);}
 
-function isCng(d) {
-  return CONGES.some(function(c){ return d>=c.s && d<=c.e; });
-}
-
-// Calcule les segments travailles d'une tache en sautant les conges
-// Retourne { segments:[{off,w}], cngCount, endDate }
-function computeSegs(taskStart, workDays) {
-  var segs = [], segStart = null, cng = 0, worked = 0, i = 0;
-  while (worked < workDays && i < 800) {
-    var d = addD(taskStart, i);
-    if (isCng(d)) {
-      if (segStart !== null) {
-        segs.push({ off: diff(START, segStart), w: diff(segStart, d) });
-        segStart = null;
-      }
-      cng++;
-    } else {
-      if (segStart === null) segStart = d;
-      worked++;
-    }
-    i++;
-  }
-  // Ferme dernier segment
-  var endDate = addD(taskStart, i);
-  if (segStart !== null) {
-    segs.push({ off: diff(START, segStart), w: diff(segStart, endDate) });
-  }
-  return { segs: segs, cngCount: cng, endDate: endDate };
-}
-
-var CAT = {
-  prepa:      { label:'Prepa & Jalons',              color:'#3B82F6' },
-  module:     { label:'Modules Techniques',           color:'#F59E0B' },
-  habilit:    { label:'Habilitations',                color:'#10B981' },
-  softskills: { label:'Ateliers Soft Skills',         color:'#8B5CF6' },
-  recherche:  { label:'Recherche de stage',           color:'#EF4444' },
-  projet:     { label:'Projet TSMI',                  color:'#FBBF24' },
-  stage:      { label:'Stage en entreprise',          color:'#B91C1C' },
-  postStage:  { label:'Modules post-stage',           color:'#FCD34D' },
-  certif:     { label:'Certifications & Validation',  color:'#D97706' },
-  conge:      { label:'Conges / Jours feries',        color:'#CBD5E1' }
+/* ═══ CATEGORIES ══════════════════════════════════════════════ */
+const CATS={
+  prepa:          {label:'Prépa & Jalons',        color:'#3b82f6'},
+  modules:        {label:'Modules Techniques',    color:'#f97316'},
+  habilitations:  {label:'Habilitations',         color:'#22c55e'},
+  ateliers:       {label:'Ateliers Soft Skills',  color:'#a855f7'},
+  stage:          {label:'Stage & Recherche',     color:'#ef4444'},
+  projet:         {label:'Projet TSMI',           color:'#eab308'},
+  post_stage:     {label:'Modules Post-Stage',    color:'#fb923c'},
+  certifications: {label:'Certifications & Fin',  color:'#f59e0b'},
 };
 
-/*
-  ORDRE CHRONOLOGIQUE CORRIGE :
-  1. Prepa + jalons
-  2. Modules techniques
-  3. Habilitations
-  4. Soft skills
-  5. Recherche de stage
-  6. Projet TSMI (01/12/2026, 31j) -> se termine debut janvier, AVANT le stage
-  7. Stage en entreprise (05/01/2027, 60j)
-  8. Modules post-stage (apres le stage)
-  9. Certifications
-
-  REGLE CONGES : les barres sont decoupees, les jours de conges sont sautes.
-*/
-var ROWS = [
-  // --- PREPA ---
-  { type:'group',     name:'1. Prepa & Jalons',                       cat:'prepa' },
-  { type:'task',      name:'Prepa - Integration & immersion',          cat:'prepa',      start:'04/06/2026', dur:30 },
-  { type:'task',      name:'Habilitation B0/H0(V) (validee)',          cat:'prepa',      start:'09/06/2026', dur:1  },
-  { type:'milestone', name:'Soutenance orale',                         cat:'prepa',      start:'24/06/2026' },
-  { type:'milestone', name:'Entree en filiere',                        cat:'prepa',      start:'04/07/2026' },
-
-  // --- MODULES ---
-  { type:'group',  name:'2. Modules Techniques',                      cat:'module' },
-  { type:'task',   name:'Module Electrique - Base',                   cat:'module',     start:'04/07/2026', dur:14  },
-  { type:'task',   name:'Module Electrique - Approfondissement',      cat:'module',     start:'18/07/2026', dur:14  },
-  { type:'task',   name:'Module Electrique - Suite',                  cat:'module',     start:'17/08/2026', dur:128 },
-  { type:'task',   name:'Module Mecanique',                           cat:'module',     start:'17/08/2026', dur:128 },
-  { type:'task',   name:'Module Pneumatique & Hydraulique',           cat:'module',     start:'18/09/2026', dur:96  },
-  { type:'task',   name:'Module Automatisme',                         cat:'module',     start:'27/10/2026', dur:57  },
-
-  // --- HABILITATIONS ---
-  { type:'group',  name:'3. Habilitations',                           cat:'habilit' },
-  { type:'task',   name:'Habilitation B1',                            cat:'habilit',    start:'16/11/2026', dur:4 },
-  { type:'task',   name:'Habilitation B2V',                           cat:'habilit',    start:'16/11/2026', dur:4 },
-  { type:'task',   name:'Habilitation BR',                            cat:'habilit',    start:'16/11/2026', dur:4 },
-  { type:'task',   name:'Habilitation BC',                            cat:'habilit',    start:'16/11/2026', dur:4 },
-
-  // --- SOFT SKILLS ---
-  { type:'group',  name:'4. Ateliers Soft Skills',                    cat:'softskills' },
-  { type:'task',   name:'Atelier CV',                                 cat:'softskills', start:'23/11/2026', dur:1 },
-  { type:'task',   name:'Atelier LinkedIn',                           cat:'softskills', start:'30/11/2026', dur:1 },
-  { type:'task',   name:'Atelier Speech',                             cat:'softskills', start:'07/12/2026', dur:1 },
-  { type:'task',   name:"Atelier Entretien d'embauche",               cat:'softskills', start:'14/12/2026', dur:1 },
-
-  // --- RECHERCHE STAGE ---
-  { type:'group',  name:'5. Recherche de Stage',                      cat:'recherche' },
-  { type:'task',   name:'Recherche de stage',                         cat:'recherche',  start:'24/11/2026', dur:29 },
-
-  // --- PROJET TSMI (AVANT le stage) ---
-  // 31 jours travailles a partir du 01/12/2026
-  // Les conges du 23/12 au 01/01 sont sautes -> fin reelle ~10/01/2027
-  { type:'group',  name:'6. Projet TSMI (avant stage)',               cat:'projet' },
-  { type:'task',   name:'Projet TSMI',                                cat:'projet',     start:'01/12/2026', dur:31, dep:'Apres modules' },
-
-  // --- STAGE (apres le projet TSMI) ---
-  // Demarre le 05/01/2027, apres les conges de fin d'annee
-  { type:'group',  name:'7. Stage en Entreprise',                     cat:'stage' },
-  { type:'task',   name:'Stage en entreprise',                        cat:'stage',      start:'05/01/2027', dur:60 },
-
-  // --- MODULES POST-STAGE ---
-  // Stage 05/01 + 60j = 06/03/2027
-  { type:'group',  name:'8. Modules Post-Stage',                      cat:'postStage' },
-  { type:'task',   name:'Suite modules (Meca, Pneuma, Auto, Elec)',   cat:'postStage',  start:'06/03/2027', dur:83 },
-
-  // --- CERTIFICATIONS ---
-  { type:'group',  name:'9. Certifications & Validation',             cat:'certif' },
-  { type:'task',   name:'Passage certifications',                     cat:'certif',     start:'15/03/2027', dur:11 },
-  { type:'task',   name:'Validation TSMI',                            cat:'certif',     start:'01/06/2027', dur:15 }
+/* ═══ HOLIDAYS ════════════════════════════════════════════════ */
+const HOL=[
+  {s:D(2026,7,14), e:D(2026,7,14),  lab:'Fête Nationale'},
+  {s:D(2026,7,27), e:D(2026,8,14),  lab:'Congés d\'été'},
+  {s:D(2026,11,10),e:D(2026,11,11), lab:'Pont Toussaint + Armistice'},
+  {s:D(2026,12,23),e:D(2027,1,1),   lab:'Congés fin d\'année'},
 ];
 
-/* ---- CONSTRUCTION ---- */
-var TOTAL = diff(START, END);
+/* ═══ ROWS DATA ═══════════════════════════════════════════════ */
+const ROWS=[
+  /* PRÉPA & JALONS */
+  {k:'cat', cat:'prepa'},
+  {k:'task',cat:'prepa', label:'Intégration et immersion',          s:D(2026,6,4),   dur:30,  note:'Phase d\'accueil et découverte\ndu programme TSMI (30j)'},
+  {k:'task',cat:'prepa', label:'⚡ Habilitation B0/H0(V)',           s:D(2026,6,9),   dur:1,   note:'✅ Déjà validée\nHabilitation électrique de base', val:true},
+  {k:'ms',  cat:'prepa', label:'🎤 Soutenance orale',                date:D(2026,6,24), note:'Présentation devant le jury TSMI\nDépend : Intégration et immersion'},
+  {k:'ms',  cat:'prepa', label:'🚀 Entrée en filière',               date:D(2026,7,4),  note:'Début officiel du programme TSMI\nDébut des modules techniques'},
 
-function getDW() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--day-w'))||5; }
+  /* MODULES TECHNIQUES */
+  {k:'cat', cat:'modules'},
+  {k:'task',cat:'modules', label:'Module Électrique — Base',         s:D(2026,7,4),   dur:14,  note:'Fondamentaux électriques (14j)\nDépend : Entrée en filière'},
+  {k:'task',cat:'modules', label:'Module Électrique — Approfond.',   s:D(2026,7,18),  dur:14,  note:'Approfondissement électrique (14j)\nDépend : Module Élec. Base'},
+  {k:'task',cat:'modules', label:'Module Électrique — Suite',        s:D(2026,8,17),  dur:128, note:'Continuation module électrique (128j)\nDépend : Approfondissement'},
+  {k:'task',cat:'modules', label:'Module Mécanique',                 s:D(2026,8,17),  dur:128, note:'Module mécanique industrielle (128j)\nDépend : Module Électrique'},
+  {k:'task',cat:'modules', label:'Module Pneumatique / Hydraulique', s:D(2026,9,18),  dur:96,  note:'Pneumatique & hydraulique (96j)\nDépend : Module Mécanique'},
+  {k:'task',cat:'modules', label:'Module Automatisme',               s:D(2026,10,27), dur:57,  note:'Automatisme & régulation (57j)\nDépend : Pneuma / Hydraulique'},
 
-function build() {
-  var DW = getDW();
+  /* HABILITATIONS */
+  {k:'cat', cat:'habilitations'},
+  {k:'task',cat:'habilitations', label:'Habilitation B1',  s:D(2026,11,16), dur:4, note:'Habilitation électrique B1 (4j)'},
+  {k:'task',cat:'habilitations', label:'Habilitation B2V', s:D(2026,11,16), dur:4, note:'Habilitation électrique B2V (4j)'},
+  {k:'task',cat:'habilitations', label:'Habilitation BR',  s:D(2026,11,16), dur:4, note:'Habilitation électrique BR (4j)'},
+  {k:'task',cat:'habilitations', label:'Habilitation BC',  s:D(2026,11,16), dur:4, note:'Habilitation électrique BC (4j)'},
 
-  // Legende
-  var leg = document.getElementById('legend');
-  leg.innerHTML = '';
-  Object.keys(CAT).forEach(function(k) {
-    var v = CAT[k];
-    var el = document.createElement('div');
-    el.className = 'legend-item';
-    el.innerHTML = '<div class="legend-dot" style="background:'+v.color+'"></div>'+v.label;
-    leg.appendChild(el);
-  });
+  /* ATELIERS SOFT SKILLS */
+  {k:'cat', cat:'ateliers'},
+  {k:'task',cat:'ateliers', label:'Atelier CV',                     s:D(2026,11,23), dur:1, note:'Rédaction du CV professionnel'},
+  {k:'task',cat:'ateliers', label:'Atelier LinkedIn',               s:D(2026,11,30), dur:1, note:'Optimisation du profil LinkedIn'},
+  {k:'task',cat:'ateliers', label:'Atelier Speech',                 s:D(2026,12,7),  dur:1, note:'Techniques de pitch et présentation orale'},
+  {k:'task',cat:'ateliers', label:'Atelier Décryptage entretien',   s:D(2026,12,14), dur:1, note:'Préparation aux entretiens d\'embauche'},
 
-  // En-tete calendrier
-  var hdr = document.getElementById('gantt-header');
-  hdr.innerHTML = '';
-  var mRow = document.createElement('div'); mRow.className = 'months-row';
-  var dRow = document.createElement('div'); dRow.className = 'days-row';
+  /* STAGE & RECHERCHE */
+  {k:'cat', cat:'stage'},
+  {k:'task',cat:'stage', label:'Recherche de stage',                s:D(2026,11,24), dur:29, note:'Prospection, candidatures, relances (29j)'},
+  {k:'task',cat:'stage', label:'Stage en entreprise',               s:D(2027,1,5),   dur:60, note:'Immersion professionnelle en entreprise (60j)'},
 
-  var MNAMES = ['Jan','Fev','Mar','Avr','Mai','Jun','Jul','Aou','Sep','Oct','Nov','Dec'];
-  var curM = -1, curMCount = 0, mCells = [], dayMeta = [];
+  /* PROJET TSMI */
+  {k:'cat', cat:'projet'},
+  {k:'task',cat:'projet', label:'Projet TSMI',                      s:D(2027,1,1),   dur:60, note:'Projet technique TSMI (60j)\nEn parallèle des modules post-stage\nDépend : Modules techniques terminés'},
 
-  for (var i = 0; i < TOTAL; i++) {
-    var d = addD(START, i);
-    var m = d.getUTCMonth(), y = d.getUTCFullYear();
-    var isWE = d.getUTCDay()===0||d.getUTCDay()===6;
-    var isCG = isCng(d);
-    var isMon = d.getUTCDay()===1;
-    dayMeta.push({ isWE:isWE, isCG:isCG });
+  /* MODULES POST-STAGE */
+  {k:'cat', cat:'post_stage'},
+  {k:'task',cat:'post_stage', label:'Suite modules (Méca, Pneuma, Auto, Élec)', s:D(2027,1,2), dur:83, note:'Continuation des modules techniques (83j)'},
 
-    if (m !== curM) {
-      if (curMCount > 0) mCells.push({ m: curM, y: curM===11 ? y-1 : y, c: curMCount });
-      curM = m; curMCount = 0;
-    }
-    curMCount++;
+  /* CERTIFICATIONS */
+  {k:'cat', cat:'certifications'},
+  {k:'task',cat:'certifications', label:'Passage certifications',   s:D(2027,3,15),  dur:11, note:'Épreuves de certification TSMI (11j)'},
+  {k:'task',cat:'certifications', label:'🎓 Validation TSMI',       s:D(2027,6,1),   dur:15, note:'Validation finale et obtention\ndu diplôme TSMI 🏆'},
+];
 
-    var dc = document.createElement('div');
-    dc.className = 'day-cell'+(isWE?' weekend':'')+(isCG?' conge-day':'')+(isMon?' weekstart':'');
-    dc.style.width = DW+'px';
-    dRow.appendChild(dc);
-  }
-  if (curMCount > 0) { var ld = addD(START,TOTAL-1); mCells.push({ m:curM, y:ld.getUTCFullYear(), c:curMCount }); }
-
-  mCells.forEach(function(mc) {
-    var cel = document.createElement('div');
-    cel.className = 'month-cell';
-    cel.style.width = (mc.c*DW)+'px';
-    cel.textContent = MNAMES[mc.m]+' '+mc.y;
-    mRow.appendChild(cel);
-  });
-
-  hdr.appendChild(mRow); hdr.appendChild(dRow);
-
-  // Corps
-  var labEl = document.getElementById('gantt-labels');
-  var bodyEl = document.getElementById('gantt-body');
-  labEl.innerHTML = '<div class="label-header">Taches</div>';
-  bodyEl.innerHTML = '';
-
-  // Ligne aujourd'hui
-  var now = new Date();
-  var todayUTC = new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()));
-  var todayOff = diff(START, todayUTC);
-  if (todayOff >= 0 && todayOff <= TOTAL) {
-    var tl = document.createElement('div'); tl.className='today-line'; tl.style.left=(todayOff*DW)+'px';
-    var tlb = document.createElement('div'); tlb.className='today-label'; tlb.style.left=(todayOff*DW)+'px'; tlb.textContent="Aujourd'hui";
-    bodyEl.appendChild(tl); bodyEl.appendChild(tlb);
-  }
-
-  ROWS.forEach(function(row) {
-    // Label
-    var lbl = document.createElement('div');
-    lbl.className = 'task-label'+(row.type==='group'?' group-header':'');
-    if (row.type !== 'group') {
-      var dot = document.createElement('div'); dot.className='cat-dot'; dot.style.background=CAT[row.cat].color;
-      lbl.appendChild(dot);
-    }
-    var ns = document.createElement('span'); ns.className='task-name'; ns.textContent=row.name; ns.title=row.name;
-    lbl.appendChild(ns); labEl.appendChild(lbl);
-
-    // Ligne
-    var rowDiv = document.createElement('div');
-    rowDiv.className = 'gantt-row'+(row.type==='group'?' group-header':'');
-    rowDiv.style.width = (TOTAL*DW)+'px';
-
-    // Fond week-end + conges
-    for (var i = 0; i < TOTAL; i++) {
-      var meta = dayMeta[i];
-      if (meta.isCG || meta.isWE) {
-        var bg = document.createElement('div');
-        bg.className = 'day-bg '+(meta.isCG?'conge-bg':'weekend-bg');
-        bg.style.left = (i*DW)+'px'; bg.style.width = DW+'px';
-        rowDiv.appendChild(bg);
-      }
-    }
-
-    if (row.type === 'task' && row.start) {
-      var sDate = pd(row.start);
-      var res = computeSegs(sDate, row.dur||1);
-      var segs = res.segs, cngCnt = res.cngCount, endDate = res.endDate;
-      var totOff = diff(START, sDate);
-      var totW   = diff(sDate, endDate);
-      var color  = CAT[row.cat].color;
-
-      // Hover invisible sur toute la plage
-      var hov = document.createElement('div');
-      hov.className = 'gantt-bar-hover';
-      hov.style.left  = (totOff*DW)+'px';
-      hov.style.width = (totW*DW)+'px';
-      attachTip(hov, row.name, sDate, endDate, row.dur, cngCnt, row.dep||'');
-      rowDiv.appendChild(hov);
-
-      // Segments colores
-      segs.forEach(function(seg, idx) {
-        var bar = document.createElement('div');
-        var isF = idx===0, isL = idx===segs.length-1;
-        bar.className = 'gantt-bar-seg '+(isF&&isL?'seg-only':isF?'seg-first':isL?'seg-last':'');
-        bar.style.left       = (seg.off*DW)+'px';
-        bar.style.width      = Math.max(seg.w*DW,3)+'px';
-        bar.style.background = color;
-        rowDiv.appendChild(bar);
-      });
-
-      // Label texte sur premier segment
-      if (segs.length > 0 && segs[0].w*DW > 35) {
-        var lbtxt = document.createElement('div');
-        lbtxt.className = 'gantt-bar-label';
-        lbtxt.style.left  = (segs[0].off*DW)+'px';
-        lbtxt.style.width = Math.max(segs[0].w*DW,35)+'px';
-        lbtxt.textContent = row.name;
-        rowDiv.appendChild(lbtxt);
-      }
-    }
-
-    if (row.type === 'milestone' && row.start) {
-      var ms_d = pd(row.start);
-      var ms_off = diff(START, ms_d);
-      var ms = document.createElement('div');
-      ms.className = 'gantt-milestone';
-      ms.style.left       = (ms_off*DW-7)+'px';
-      ms.style.background = CAT[row.cat].color;
-      attachTip(ms, row.name, ms_d, ms_d, 0, 0, '');
-      rowDiv.appendChild(ms);
-    }
-
-    bodyEl.appendChild(rowDiv);
-  });
-
-  // Progression
-  if (todayOff >= 0) {
-    var pct = Math.min(100, Math.round((todayOff/TOTAL)*100));
-    document.getElementById('progress-pct').textContent = pct+'%';
-    document.getElementById('progress-fill').style.width = pct+'%';
-  } else {
-    document.getElementById('progress-pct').textContent = 'Non demarre';
-  }
+/* ═══ HELPERS ═════════════════════════════════════════════════ */
+function off(date){
+  const a=new Date(date.getFullYear(),date.getMonth(),date.getDate());
+  const b=new Date(START.getFullYear(),START.getMonth(),START.getDate());
+  return Math.round((a-b)/86400000);
 }
 
-/* ---- TOOLTIP ---- */
-var tip = document.getElementById('tooltip');
+function fmt(date){
+  return date.toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'});
+}
 
-function attachTip(el, name, s, e, dur, cng, dep) {
-  el.addEventListener('mouseenter', function(ev) {
-    document.getElementById('tt-title').textContent = name;
-    document.getElementById('tt-start').textContent = fmt(s);
-    document.getElementById('tt-end').textContent   = dur>0 ? fmt(e) : fmt(s);
-    document.getElementById('tt-dur').textContent   = dur>0 ? dur+' jour'+(dur>1?'s':'') : 'Jalon';
+function endDate(row){
+  const e=new Date(row.s);
+  e.setDate(e.getDate()+row.dur-1);
+  return e;
+}
 
-    var cngRow = document.getElementById('tt-cng-row');
-    var note   = document.getElementById('tt-note');
-    if (cng > 0) {
-      cngRow.style.display='flex';
-      document.getElementById('tt-cng').textContent = cng+' jour'+(cng>1?'s':'')+' saute'+(cng>1?'s':'');
-      note.style.display='block';
-      note.textContent = 'La tache est suspendue pendant les conges.';
+/* Compute total calendar width */
+let maxOff=off(D(2027,6,20));
+ROWS.forEach(r=>{
+  if(r.k==='task') maxOff=Math.max(maxOff,off(r.s)+r.dur-1);
+  else if(r.k==='ms') maxOff=Math.max(maxOff,off(r.date));
+});
+const TOTAL=maxOff+35;
+
+let PPD=3.5;
+const X=d=>off(d)*PPD;
+const W=()=>TOTAL*PPD;
+
+/* ═══ DOM REFS ════════════════════════════════════════════════ */
+const $li=document.getElementById('li');
+const $lb=document.getElementById('lb');
+const $rb=document.getElementById('rb');
+const $gd=document.getElementById('gd');
+const $ms=document.getElementById('ms');
+const $ws=document.getElementById('ws');
+const $hi=document.getElementById('hi');
+const $rh=document.getElementById('rh');
+const $tt=document.getElementById('tt');
+const $zoom=document.getElementById('zoom');
+const $zv=document.getElementById('zv');
+
+const MN=['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.','Oct.','Nov.','Déc.'];
+
+/* ═══ BUILD HEADER ════════════════════════════════════════════ */
+function buildHeader(){
+  $ms.innerHTML='';$ws.innerHTML='';
+  $hi.style.width=W()+'px';
+
+  const chartEnd=new Date(START.getTime()+TOTAL*86400000);
+  let cur=new Date(START.getFullYear(),START.getMonth(),1);
+
+  while(cur<=chartEnd){
+    const mS=cur<START?START:cur;
+    const mE=new Date(cur.getFullYear(),cur.getMonth()+1,1);
+    const days=Math.round((mE-mS)/86400000);
+    if(days>0){
+      const el=document.createElement('div');
+      el.className='mc';
+      el.style.left=(off(mS)*PPD)+'px';
+      el.style.width=(days*PPD)+'px';
+      el.textContent=MN[cur.getMonth()]+' '+cur.getFullYear();
+      $ms.appendChild(el);
+    }
+    cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);
+  }
+
+  for(let day=0;day<TOTAL;day+=7){
+    const dt=new Date(START.getTime()+day*86400000);
+    const w=Math.min(7,TOTAL-day)*PPD;
+    const el=document.createElement('div');
+    el.className='wc';
+    el.style.left=(day*PPD)+'px';
+    el.style.width=w+'px';
+    if(w>=16) el.textContent=dt.getDate()+'/'+(dt.getMonth()+1);
+    $ws.appendChild(el);
+  }
+
+  // Today marker in header
+  const hTd=document.createElement('div');
+  hTd.className='hdr-today';
+  hTd.style.left=X(TODAY)+'px';
+  $hi.appendChild(hTd);
+}
+
+/* ═══ BUILD LEFT PANEL ════════════════════════════════════════ */
+function buildLeft(){
+  $li.innerHTML='';
+  ROWS.forEach(r=>{
+    const el=document.createElement('div');
+    const col=CATS[r.cat].color;
+    el.className='lr'+(r.k==='cat'?' cath':r.k==='ms'?' msr':'');
+    if(r.k==='cat'){
+      el.innerHTML=`<span class="rdot" style="background:${col}28;border:1.5px solid ${col}70"></span>`+
+                   `<span class="rlbl">${CATS[r.cat].label}</span>`;
+    } else if(r.k==='task'){
+      el.innerHTML=`<span class="rdot" style="background:${col}"></span>`+
+                   `<span class="rlbl">${r.label}</span>`;
     } else {
-      cngRow.style.display='none'; note.style.display='none';
+      el.innerHTML=`<span class="rdia" style="border-color:${col}"></span>`+
+                   `<span class="rlbl">${r.label}</span>`;
+    }
+    $li.appendChild(el);
+  });
+}
+
+/* ═══ BUILD GRID ══════════════════════════════════════════════ */
+function buildGrid(){
+  $gd.innerHTML='';
+  $gd.style.width=W()+'px';
+  $gd.style.height=(ROWS.length*ROW_H)+'px';
+
+  /* Month vertical lines */
+  const chartEnd=new Date(START.getTime()+TOTAL*86400000);
+  let cur=new Date(START.getFullYear(),START.getMonth()+1,1);
+  while(cur<=chartEnd){
+    const o=off(cur);
+    if(o>0&&o<TOTAL){
+      const vl=document.createElement('div');
+      vl.className='vgm';
+      vl.style.left=(o*PPD)+'px';
+      $gd.appendChild(vl);
+    }
+    cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);
+  }
+
+  /* Week lines (every 7 days) */
+  for(let day=7;day<TOTAL;day+=7){
+    const vl=document.createElement('div');
+    vl.className='vgw';
+    vl.style.left=(day*PPD)+'px';
+    $gd.appendChild(vl);
+  }
+
+  /* Holiday overlays */
+  HOL.forEach(h=>{
+    const x1=off(h.s)*PPD;
+    const x2=(off(h.e)+1)*PPD;
+    const el=document.createElement('div');
+    el.className='hz';
+    el.style.left=x1+'px';
+    el.style.width=(x2-x1)+'px';
+    // Add label inside if wide enough
+    if((x2-x1)>60){
+      el.style.display='flex';
+      el.style.alignItems='flex-end';
+      el.style.paddingBottom='4px';
+      el.style.paddingLeft='4px';
+      el.style.fontSize='.56rem';
+      el.style.color='rgba(100,116,139,.7)';
+      el.style.fontWeight='600';
+      el.style.letterSpacing='.03em';
+      el.textContent=h.lab;
+    }
+    $gd.appendChild(el);
+  });
+
+  /* Today line */
+  const tdl=document.createElement('div');
+  tdl.id='tdl';
+  tdl.style.left=X(TODAY)+'px';
+  $gd.appendChild(tdl);
+
+  /* Task rows */
+  ROWS.forEach((r,i)=>{
+    const row=document.createElement('div');
+    row.className='row'+(r.k==='cat'?' cath':i%2===1?' alt':'');
+    row.style.width=W()+'px';
+
+    if(r.k==='task'){
+      const cat=CATS[r.cat];
+      const bW=Math.max(r.dur*PPD,4);
+      const eD=endDate(r);
+      const bar=document.createElement('div');
+      bar.className='bar'+(r.val?' val':'');
+      bar.style.left=X(r.s)+'px';
+      bar.style.width=bW+'px';
+      bar.style.background=cat.color;
+      bar.textContent=r.label;
+      bar.dataset.type='task';
+      bar.dataset.n=r.label;
+      bar.dataset.c=cat.label;
+      bar.dataset.col=cat.color;
+      bar.dataset.s=fmt(r.s);
+      bar.dataset.e=fmt(eD);
+      bar.dataset.dur=r.dur;
+      bar.dataset.note=r.note||'';
+      row.appendChild(bar);
+
+    } else if(r.k==='ms'){
+      const cat=CATS[r.cat];
+      const dm=document.createElement('div');
+      dm.className='dm';
+      dm.style.left=X(r.date)+'px';
+      dm.style.borderColor=cat.color;
+      dm.style.color=cat.color;
+      dm.dataset.type='ms';
+      dm.dataset.n=r.label;
+      dm.dataset.c=cat.label;
+      dm.dataset.col=cat.color;
+      dm.dataset.dt=fmt(r.date);
+      dm.dataset.note=r.note||'';
+      row.appendChild(dm);
     }
 
-    var depRow = document.getElementById('tt-dep-row');
-    if (dep) { depRow.style.display='flex'; document.getElementById('tt-dep').textContent=dep; }
-    else     { depRow.style.display='none'; }
-
-    tip.classList.add('visible');
-    moveTip(ev);
+    $gd.appendChild(row);
   });
-  el.addEventListener('mousemove', moveTip);
-  el.addEventListener('mouseleave', function(){ tip.classList.remove('visible'); });
 }
 
-function moveTip(e) {
-  var p=12, x=e.clientX+p, y=e.clientY+p;
-  var tw=tip.offsetWidth||220, th=tip.offsetHeight||120;
-  if(x+tw>window.innerWidth)  x=e.clientX-tw-p;
-  if(y+th>window.innerHeight) y=e.clientY-th-p;
-  tip.style.left=x+'px'; tip.style.top=y+'px';
+/* ═══ SCROLL SYNC ═════════════════════════════════════════════ */
+function initScroll(){
+  $rb.addEventListener('scroll',()=>{
+    $hi.style.transform=`translateX(-${$rb.scrollLeft}px)`;
+    $li.style.transform=`translateY(-${$rb.scrollTop}px)`;
+  });
 }
 
-/* ---- INIT ---- */
-build();
-var rt;
-window.addEventListener('resize',function(){ clearTimeout(rt); rt=setTimeout(build,200); });
+/* ═══ TOOLTIP ═════════════════════════════════════════════════ */
+function initTooltip(){
+  document.addEventListener('mousemove',e=>{
+    const el=e.target.closest('.bar,.dm');
+    if(!el){$tt.classList.remove('show');return;}
+    const D2=el.dataset;
+    const isMs=D2.type==='ms';
+    let h='';
+    h+=`<div class="ttb" style="background:${D2.col}20;color:${D2.col};border:1px solid ${D2.col}45">`;
+    h+=isMs?'◆ Jalon':'■ '+D2.c;
+    h+='</div>';
+    h+=`<div class="ttn">${D2.n}</div>`;
+    if(isMs){
+      h+=`<div class="ttl">📅 <b>${D2.dt}</b></div>`;
+    } else {
+      h+=`<div class="ttl">📅 Début&nbsp;: <b>${D2.s}</b></div>`;
+      h+=`<div class="ttl">🏁 Fin&nbsp;&nbsp;&nbsp;: <b>${D2.e}</b></div>`;
+      h+=`<div class="ttl">⏱ Durée : <b>${D2.dur} jours calendaires</b></div>`;
+    }
+    if(D2.note) h+=`<div class="ttnote">${D2.note}</div>`;
+    $tt.innerHTML=h;
+    $tt.classList.add('show');
+    const tw=268,th=190;
+    let tx=e.clientX+16, ty=e.clientY-14;
+    if(tx+tw>window.innerWidth-6) tx=e.clientX-tw-16;
+    if(ty+th>window.innerHeight-6) ty=e.clientY-th;
+    $tt.style.left=Math.max(4,tx)+'px';
+    $tt.style.top=Math.max(4,ty)+'px';
+  });
+  document.addEventListener('mouseleave',()=>$tt.classList.remove('show'));
+}
+
+/* ═══ ZOOM ════════════════════════════════════════════════════ */
+function initZoom(){
+  $zoom.addEventListener('input',()=>{
+    PPD=parseFloat($zoom.value);
+    $zv.textContent=PPD.toFixed(1)+'×';
+    const ratio=$rb.scrollLeft/Math.max($rb.scrollWidth,1);
+    buildHeader();
+    buildGrid();
+    requestAnimationFrame(()=>{
+      $rb.scrollLeft=ratio*$rb.scrollWidth;
+      $hi.style.transform=`translateX(-${$rb.scrollLeft}px)`;
+    });
+  });
+}
+
+/* ═══ SCROLL TO TODAY ═════════════════════════════════════════ */
+function scrollToToday(){
+  $rb.scrollTo({left:Math.max(0,X(TODAY)-180),behavior:'smooth'});
+}
+
+/* ═══ INIT ════════════════════════════════════════════════════ */
+buildHeader();
+buildLeft();
+buildGrid();
+initScroll();
+initTooltip();
+initZoom();
+document.getElementById('btn-today').addEventListener('click',scrollToToday);
+requestAnimationFrame(()=>setTimeout(scrollToToday,80));
+
+})();
 </script>
 </body>
 </html>
