@@ -2,770 +2,877 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Gantt — Programme TSMI 2026-2027</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gantt TSMI 2026–2027</title>
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;overflow:hidden}
-:root{
-  --bg:#0b1120;
-  --panel:#131c2e;
-  --panel2:#0e1525;
-  --border:#1e2d45;
-  --borderl:rgba(30,45,69,.55);
-  --text:#dde6f0;
-  --muted:#7a9ab8;
-  --dim:#4a6480;
-  --rh:38px;
-  --hh:62px;
-  --lw:248px;
-  --today:#f87171
-}
-body{
-  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
-  background:var(--bg);
-  color:var(--text);
-  display:flex;
-  flex-direction:column;
-  height:100vh
-}
+  * { box-sizing: border-box; margin: 0; padding: 0; }
 
-/* ── Title bar ── */
-#tb{
-  background:var(--panel);
-  border-bottom:1px solid var(--border);
-  padding:10px 18px;
-  display:flex;
-  align-items:center;
-  gap:10px;
-  flex-shrink:0;
-  min-height:50px
-}
-#tb h1{font-size:.98rem;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
-#tb .sep{color:var(--border);font-size:1.1rem;flex-shrink:0}
-#tb .sub{font-size:.72rem;color:var(--muted);white-space:nowrap}
-.ml{margin-left:auto;display:flex;align-items:center;gap:8px}
-#btn-today{
-  background:rgba(59,130,246,.12);
-  border:1px solid rgba(59,130,246,.4);
-  color:#93c5fd;
-  padding:3px 12px;
-  border-radius:20px;
-  font-size:.68rem;
-  font-weight:600;
-  cursor:pointer;
-  white-space:nowrap;
-  transition:background .15s
-}
-#btn-today:hover{background:rgba(59,130,246,.25)}
-.tpill{
-  background:rgba(248,113,113,.1);
-  border:1px solid rgba(248,113,113,.4);
-  color:#fca5a5;
-  padding:3px 10px;
-  border-radius:20px;
-  font-size:.68rem;
-  font-weight:600
-}
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #f6f8fa;
+    color: #0f172a;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
 
-/* ── Zoom bar ── */
-#zb{
-  background:var(--panel2);
-  border-bottom:1px solid var(--border);
-  padding:6px 18px;
-  display:flex;
-  align-items:center;
-  gap:10px;
-  flex-shrink:0;
-  font-size:.71rem;
-  color:var(--muted)
-}
-#zb label{white-space:nowrap}
-#zb input[type=range]{width:88px;accent-color:#3b82f6;cursor:pointer}
-#zv{color:var(--text);font-weight:700;min-width:28px}
-.hint{margin-left:auto;color:var(--dim);font-size:.64rem}
+  /* ── HEADER ── */
+  header {
+    background: #fff;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
 
-/* ── Main ── */
-#gm{flex:1;display:flex;overflow:hidden}
+  .header-left h1 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #0f172a;
+  }
 
-/* ── Left panel ── */
-#lp{
-  width:var(--lw);
-  min-width:var(--lw);
-  flex-shrink:0;
-  display:flex;
-  flex-direction:column;
-  border-right:2px solid var(--border);
-  background:var(--panel);
-  z-index:10
-}
-#lh{
-  height:var(--hh);
-  flex-shrink:0;
-  background:var(--panel2);
-  border-bottom:1px solid var(--border);
-  display:flex;
-  align-items:flex-end;
-  padding:0 14px 10px;
-  font-size:.59rem;
-  font-weight:800;
-  letter-spacing:.11em;
-  text-transform:uppercase;
-  color:var(--dim)
-}
-#lb{flex:1;overflow:hidden}
-#li{will-change:transform}
+  .header-left p {
+    font-size: 0.75rem;
+    color: #64748b;
+    margin-top: 2px;
+  }
 
-/* ── Left rows ── */
-.lr{
-  height:var(--rh);
-  border-bottom:1px solid var(--border);
-  display:flex;
-  align-items:center;
-  padding:0 12px;
-  font-size:.73rem;
-  overflow:hidden;
-  transition:background .1s
-}
-.lr:hover:not(.cath){background:rgba(255,255,255,.03)}
-.lr.cath{
-  background:var(--panel2);
-  font-size:.59rem;
-  font-weight:800;
-  letter-spacing:.1em;
-  text-transform:uppercase;
-  color:var(--dim)
-}
-.lr.msr{font-style:italic;color:var(--muted);font-size:.7rem}
-.rdot{width:7px;height:7px;border-radius:1.5px;margin-right:8px;flex-shrink:0}
-.rdia{
-  width:9px;height:9px;
-  transform:rotate(45deg);
-  border:2px solid;
-  border-radius:0;
-  margin-right:10px;
-  flex-shrink:0;
-  background:transparent
-}
-.rlbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+  .header-controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
 
-/* ── Right panel ── */
-#rp{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .zoom-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: #475569;
+  }
 
-/* ── Right header ── */
-#rh{
-  height:var(--hh);
-  flex-shrink:0;
-  overflow:hidden;
-  background:var(--panel2);
-  border-bottom:1px solid var(--border);
-  position:relative
-}
-#hi{position:absolute;top:0;left:0;height:var(--hh);will-change:transform}
-#ms,#ws{position:absolute;left:0;display:flex;height:31px}
-#ms{top:0}
-#ws{top:31px}
+  #zoomSlider {
+    width: 110px;
+    cursor: pointer;
+    accent-color: #2563eb;
+  }
 
-.mc{
-  position:absolute;top:0;height:100%;
-  display:flex;align-items:center;justify-content:center;
-  border-right:1px solid var(--border);
-  font-size:.65rem;font-weight:700;
-  letter-spacing:.04em;text-transform:uppercase;
-  color:var(--muted);padding:0 4px;
-  overflow:hidden
-}
-.wc{
-  position:absolute;top:0;height:100%;
-  display:flex;align-items:center;justify-content:center;
-  border-right:1px solid var(--borderl);
-  font-size:.58rem;color:var(--dim);overflow:hidden
-}
+  #zoomLabel {
+    width: 42px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.78rem;
+    color: #0f172a;
+  }
 
-/* ── Today marker in header ── */
-.hdr-today{
-  position:absolute;
-  top:0;height:100%;
-  width:2px;
-  background:rgba(248,113,113,.5);
-  pointer-events:none;
-  z-index:5
-}
+  .btn-today {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    background: #2563eb;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s;
+  }
 
-/* ── Right body ── */
-#rb{flex:1;overflow:auto;position:relative}
-#gd{position:relative}
+  .btn-today:hover { background: #1d4ed8; }
 
-/* Grid lines */
-.vgm,.vgw{position:absolute;top:0;bottom:0;pointer-events:none}
-.vgm{width:1px;background:var(--border);z-index:0}
-.vgw{width:1px;background:var(--borderl);z-index:0}
+  /* ── GANTT WRAPPER ── */
+  .gantt-outer {
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 20px 0;
+  }
 
-/* Holiday zones */
-.hz{
-  position:absolute;top:0;bottom:0;
-  background:rgba(71,85,105,.16);
-  border-left:1px dashed rgba(100,116,139,.28);
-  border-right:1px dashed rgba(100,116,139,.28);
-  pointer-events:none;z-index:1
-}
+  /* ── CANVAS AREA ── */
+  .gantt-canvas {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #fff;
+  }
 
-/* Today line */
-#tdl{
-  position:absolute;top:0;bottom:0;
-  width:2px;
-  background:linear-gradient(180deg,var(--today) 0%,rgba(248,113,113,.12) 100%);
-  pointer-events:none;z-index:6
-}
+  /* ── ROW LABELS (left panel) ── */
+  .row-labels {
+    width: 230px;
+    flex-shrink: 0;
+    overflow: hidden;
+    border-right: 1px solid #e2e8f0;
+    background: #fff;
+  }
 
-/* Task rows */
-.row{
-  height:var(--rh);
-  border-bottom:1px solid var(--border);
-  position:relative;z-index:2;
-  background:transparent
-}
-.row.alt{background:rgba(255,255,255,.01)}
-.row.cath{background:rgba(11,17,32,.55)}
-.row:hover:not(.cath){background:rgba(255,255,255,.025)}
+  .row-labels-header {
+    height: 62px;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
 
-/* Bars */
-.bar{
-  position:absolute;
-  top:50%;transform:translateY(-50%);
-  height:22px;border-radius:3px;
-  z-index:3;cursor:pointer;
-  display:flex;align-items:center;
-  padding:0 7px;
-  font-size:.6rem;font-weight:600;
-  color:rgba(255,255,255,.9);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  transition:filter .12s,box-shadow .12s;
-  box-shadow:0 1px 4px rgba(0,0,0,.4)
-}
-.bar:hover{
-  filter:brightness(1.22) saturate(1.1);
-  box-shadow:0 3px 14px rgba(0,0,0,.45);
-  z-index:10;transform:translateY(calc(-50% - 1px))
-}
-.bar.val{
-  opacity:.75;
-  background-image:repeating-linear-gradient(
-    -45deg,transparent,transparent 4px,
-    rgba(255,255,255,.18) 4px,rgba(255,255,255,.18) 8px
-  )
-}
+  .row-labels-body {
+    overflow-y: hidden;
+    height: calc(100% - 62px);
+  }
 
-/* Diamonds */
-.dm{
-  position:absolute;top:50%;
-  width:13px;height:13px;
-  transform:translate(-50%,-50%) rotate(45deg);
-  border:2.5px solid currentColor;
-  background:var(--bg);
-  z-index:4;cursor:pointer;
-  transition:transform .12s,filter .12s
-}
-.dm:hover{
-  transform:translate(-50%,-50%) rotate(45deg) scale(1.5);
-  filter:brightness(1.4);z-index:10
-}
+  .row-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px 0 14px;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 0.76rem;
+    color: #0f172a;
+  }
 
-/* Tooltip */
-#tt{
-  position:fixed;
-  background:rgba(13,21,36,.97);
-  border:1px solid #2a3e57;
-  border-radius:8px;
-  padding:10px 14px;
-  font-size:.75rem;
-  pointer-events:none;
-  opacity:0;transition:opacity .12s;
-  z-index:9999;
-  max-width:265px;
-  box-shadow:0 8px 28px rgba(0,0,0,.6);
-  line-height:1.45
-}
-#tt.show{opacity:1}
-.ttn{font-weight:700;font-size:.8rem;margin-bottom:4px;color:var(--text)}
-.ttb{
-  display:inline-block;
-  padding:2px 9px;border-radius:20px;
-  font-size:.62rem;font-weight:700;
-  margin-bottom:7px
-}
-.ttl{color:var(--muted);margin-top:3px;font-size:.71rem}
-.ttl b{color:var(--text);font-weight:600}
-.ttnote{
-  margin-top:7px;padding-top:7px;
-  border-top:1px solid var(--border);
-  color:var(--dim);font-size:.67rem;white-space:pre-line
-}
+  .row-label.cat-header {
+    background: #f8fafc;
+    font-weight: 700;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #475569;
+  }
 
-/* Legend */
-#leg{
-  background:var(--panel);
-  border-top:1px solid var(--border);
-  padding:8px 18px;
-  display:flex;flex-wrap:wrap;gap:11px;align-items:center;
-  flex-shrink:0
-}
-.lsec{
-  font-size:.58rem;font-weight:800;
-  letter-spacing:.09em;text-transform:uppercase;color:var(--dim)
-}
-.li{
-  display:flex;align-items:center;gap:5px;
-  font-size:.68rem;color:var(--muted)
-}
-.lc{width:11px;height:11px;border-radius:2px;flex-shrink:0}
-.ld{
-  width:9px;height:9px;
-  transform:rotate(45deg);
-  border:2px solid var(--muted)
-}
-.lhol{
-  width:11px;height:11px;border-radius:2px;
-  background:rgba(100,116,139,.25);
-  border:1px dashed rgba(100,116,139,.6)
-}
-.ltd{width:2px;height:12px;background:var(--today);border-radius:1px}
+  .label-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
 
-/* Scrollbar */
-#rb::-webkit-scrollbar{width:7px;height:7px}
-#rb::-webkit-scrollbar-track{background:var(--bg)}
-#rb::-webkit-scrollbar-thumb{background:#1e2d45;border-radius:4px}
-#rb::-webkit-scrollbar-thumb:hover{background:#2a3e57}
-#rb::-webkit-scrollbar-corner{background:var(--bg)}
+  /* ── SCROLLABLE CHART ── */
+  .chart-area {
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
 
-/* Mobile */
-@media(max-width:640px){
-  :root{--lw:148px;--rh:34px;--hh:52px}
-  #tb h1{font-size:.82rem}
-  .tpill,.hint{display:none}
-  .lr{font-size:.63rem;padding:0 7px}
-  #lh{padding:0 8px 8px;font-size:.54rem}
-  #leg{padding:6px 10px;gap:8px}
-  .li{font-size:.61rem}
-  #zb input[type=range]{width:70px}
-}
+  .chart-header-scroll {
+    overflow: hidden;
+    border-bottom: 1px solid #e2e8f0;
+    flex-shrink: 0;
+  }
+
+  .chart-body-scroll {
+    flex: 1;
+    overflow: auto;
+  }
+
+  /* Hide scrollbar on body but keep function */
+  .chart-body-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+  .chart-body-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
+  .chart-body-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+
+  /* ── SVG CANVAS ── */
+  #headerSvg { display: block; }
+  #bodySvg { display: block; }
+
+  /* ── TOOLTIP ── */
+  #tooltip {
+    position: fixed;
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 0.76rem;
+    line-height: 1.6;
+    pointer-events: none;
+    z-index: 9999;
+    max-width: 280px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.18);
+    display: none;
+  }
+
+  #tooltip strong {
+    font-size: 0.82rem;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  /* ── LEGEND ── */
+  .legend {
+    background: #fff;
+    border-top: 1px solid #e2e8f0;
+    padding: 12px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+  }
+
+  .legend-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #94a3b8;
+    margin-right: 4px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.73rem;
+    color: #334155;
+  }
+
+  .legend-swatch {
+    width: 14px;
+    height: 8px;
+    border-radius: 2px;
+  }
+
+  .legend-swatch.holiday {
+    background: #d1d5db;
+    border: 1px solid #9ca3af;
+  }
+
+  .legend-today {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.73rem;
+    color: #334155;
+  }
+
+  .legend-line {
+    width: 2px;
+    height: 14px;
+    background: #dc2626;
+    border-radius: 1px;
+  }
 </style>
 </head>
 <body>
 
-<div id="tb">
-  <h1>📋 Diagramme de Gantt — Programme TSMI</h1>
-  <span class="sep">|</span>
-  <span class="sub">04 juin 2026 → juin 2027</span>
-  <div class="ml">
-    <button id="btn-today">📍 Aujourd'hui</button>
-    <span class="tpill">23 juin 2026</span>
+<!-- HEADER -->
+<header>
+  <div class="header-left">
+    <h1>Programme TSMI 2026–2027</h1>
+    <p>Technicien Supérieur de Maintenance Industrielle · 04/06/2026 → 04/06/2027</p>
   </div>
-</div>
-
-<div id="zb">
-  <label for="zoom">Zoom :</label>
-  <input type="range" id="zoom" min="1.5" max="9" step="0.5" value="3.5">
-  <span id="zv">3.5×</span>
-  <div class="hint">Survolez une barre pour les détails · Défilez horizontalement pour naviguer</div>
-</div>
-
-<div id="gm">
-  <div id="lp">
-    <div id="lh">Tâches &amp; Jalons</div>
-    <div id="lb"><div id="li"></div></div>
+  <div class="header-controls">
+    <div class="zoom-group">
+      <span>Zoom</span>
+      <input type="range" id="zoomSlider" min="40" max="200" value="90" step="5">
+      <span id="zoomLabel">90%</span>
+    </div>
+    <button class="btn-today" onclick="scrollToToday()">
+      ⬤ Aujourd'hui
+    </button>
   </div>
-  <div id="rp">
-    <div id="rh">
-      <div id="hi">
-        <div id="ms"></div>
-        <div id="ws"></div>
+</header>
+
+<!-- MAIN GANTT -->
+<div class="gantt-outer">
+  <div class="gantt-canvas">
+
+    <!-- LEFT: ROW LABELS -->
+    <div class="row-labels">
+      <div class="row-labels-header">Tâche / Jalon</div>
+      <div class="row-labels-body" id="rowLabelsBody"></div>
+    </div>
+
+    <!-- RIGHT: CHART -->
+    <div class="chart-area">
+      <div class="chart-header-scroll" id="chartHeaderScroll">
+        <svg id="headerSvg"></svg>
+      </div>
+      <div class="chart-body-scroll" id="chartBodyScroll">
+        <svg id="bodySvg"></svg>
       </div>
     </div>
-    <div id="rb"><div id="gd"></div></div>
   </div>
 </div>
 
-<div id="leg">
-  <span class="lsec">Catégories :</span>
-  <div class="li"><span class="lc" style="background:#3b82f6"></span>Prépa &amp; Jalons</div>
-  <div class="li"><span class="lc" style="background:#f97316"></span>Modules techniques</div>
-  <div class="li"><span class="lc" style="background:#22c55e"></span>Habilitations</div>
-  <div class="li"><span class="lc" style="background:#a855f7"></span>Ateliers soft skills</div>
-  <div class="li"><span class="lc" style="background:#ef4444"></span>Stage &amp; Recherche</div>
-  <div class="li"><span class="lc" style="background:#eab308"></span>Projet TSMI</div>
-  <div class="li"><span class="lc" style="background:#fb923c"></span>Modules post-stage</div>
-  <div class="li"><span class="lc" style="background:#f59e0b"></span>Certifications</div>
-  <span class="lsec" style="margin-left:6px">Symboles :</span>
-  <div class="li"><span class="lhol"></span>Congés / Fériés</div>
-  <div class="li"><span class="ld"></span>Jalon</div>
-  <div class="li"><span class="ltd"></span>Aujourd'hui</div>
+<!-- LEGEND -->
+<div class="legend">
+  <span class="legend-title">Légende</span>
+  <div class="legend-item"><span class="legend-swatch" style="background:#2563eb"></span>Prépa & Jalons</div>
+  <div class="legend-item"><span class="legend-swatch" style="background:#ea580c"></span>Modules Techniques</div>
+  <div class="legend-item"><span class="legend-swatch" style="background:#16a34a"></span>Habilitations</div>
+  <div class="legend-item"><span class="legend-swatch" style="background:#9333ea"></span>Soft Skills</div>
+  <div class="legend-item"><span class="legend-swatch" style="background:#dc2626"></span>Stage & Recherche</div>
+  <div class="legend-item"><span class="legend-swatch" style="background:#ca8a04"></span>Projet TSMI</div>
+  <div class="legend-item"><span class="legend-swatch" style="background:#f97316"></span>Modules Post-Stage</div>
+  <div class="legend-item"><span class="legend-swatch" style="background:#d97706"></span>Certifications</div>
+  <div class="legend-item"><span class="legend-swatch holiday"></span>Congés / Fériés</div>
+  <div class="legend-today"><span class="legend-line"></span>Aujourd'hui (23/06)</div>
 </div>
 
-<div id="tt"></div>
+<!-- TOOLTIP -->
+<div id="tooltip"></div>
 
 <script>
-(function(){
-'use strict';
+// ─── DATA ────────────────────────────────────────────────────────────────────
 
-/* ═══ CONSTANTS ════════════════════════════════════════════════ */
-const START  = new Date(2026,5,4);   // 4 Jun 2026
-const TODAY  = new Date(2026,5,23);  // 23 Jun 2026
-const ROW_H  = 38;
+const START = new Date('2026-06-04');
+const END   = new Date('2027-06-04');
+const TODAY = new Date('2026-06-23');
 
-function D(y,m,day){return new Date(y,m-1,day);}
+function d(s){ return new Date(s); }
 
-/* ═══ CATEGORIES ══════════════════════════════════════════════ */
-const CATS={
-  prepa:          {label:'Prépa & Jalons',        color:'#3b82f6'},
-  modules:        {label:'Modules Techniques',    color:'#f97316'},
-  habilitations:  {label:'Habilitations',         color:'#22c55e'},
-  ateliers:       {label:'Ateliers Soft Skills',  color:'#a855f7'},
-  stage:          {label:'Stage & Recherche',     color:'#ef4444'},
-  projet:         {label:'Projet TSMI',           color:'#eab308'},
-  post_stage:     {label:'Modules Post-Stage',    color:'#fb923c'},
-  certifications: {label:'Certifications & Fin',  color:'#f59e0b'},
+// Holidays / breaks
+const HOLIDAYS = [
+  { start: d('2026-07-14'), end: d('2026-07-14'), label: '🇫🇷 Fête Nationale' },
+  { start: d('2026-07-27'), end: d('2026-08-14'), label: '☀️ Congés été' },
+  { start: d('2026-11-10'), end: d('2026-11-11'), label: '🕊 Pont + Armistice' },
+  { start: d('2026-12-23'), end: d('2027-01-01'), label: '🎄 Congés fin d\'année' },
+];
+
+// Categories
+const CATS = {
+  prep:     { label: 'Prépa & Jalons',       color: '#2563eb' },
+  module:   { label: 'Modules Techniques',   color: '#ea580c' },
+  habilit:  { label: 'Habilitations',        color: '#16a34a' },
+  soft:     { label: 'Ateliers Soft Skills', color: '#9333ea' },
+  stage:    { label: 'Stage & Recherche',    color: '#dc2626' },
+  projet:   { label: 'Projet TSMI',          color: '#ca8a04' },
+  postStage:{ label: 'Modules Post-Stage',   color: '#f97316' },
+  certif:   { label: 'Certifications',       color: '#d97706' },
 };
 
-/* ═══ HOLIDAYS ════════════════════════════════════════════════ */
-const HOL=[
-  {s:D(2026,7,14), e:D(2026,7,14),  lab:'Fête Nationale'},
-  {s:D(2026,7,27), e:D(2026,8,14),  lab:'Congés d\'été'},
-  {s:D(2026,11,10),e:D(2026,11,11), lab:'Pont Toussaint + Armistice'},
-  {s:D(2026,12,23),e:D(2027,1,1),   lab:'Congés fin d\'année'},
+// Task list (milestone = point event)
+function addDays(date, n){
+  const r = new Date(date);
+  r.setDate(r.getDate() + n);
+  return r;
+}
+
+const TASKS = [
+  // PREP
+  { cat:'prep', label:'Intégration et immersion',   start: d('2026-06-04'), end: addDays(d('2026-06-04'),30), note:'Découverte du programme et de l\'équipe.' },
+  { cat:'prep', label:'⚡ Habilitation B0/H0(V)',   start: d('2026-06-09'), end: addDays(d('2026-06-09'),1),  note:'Déjà validée. Habilitation électrique basse tension.' },
+  { cat:'prep', label:'★ Soutenance orale',          start: d('2026-06-24'), milestone: true,                  note:'Jalon d\'évaluation orale — 24/06/2026.' },
+  { cat:'prep', label:'★ Entrée en filière',         start: d('2026-07-04'), milestone: true,                  note:'Début officiel de la filière TSMI — 04/07/2026.' },
+
+  // MODULES TECHNIQUES
+  { cat:'module', label:'Électrique — Base',          start: d('2026-07-04'), end: addDays(d('2026-07-04'),14),  note:'Fondamentaux électriques.' },
+  { cat:'module', label:'Électrique — Approfondissement', start: d('2026-07-18'), end: addDays(d('2026-07-18'),14), note:'Approfondissement des bases électriques.' },
+  { cat:'module', label:'Électrique — Suite',         start: d('2026-08-17'), end: addDays(d('2026-08-17'),128), note:'Continuation du module électrique post-congés.' },
+  { cat:'module', label:'Module Mécanique',           start: d('2026-08-17'), end: addDays(d('2026-08-17'),128), note:'Mécanismes, transmission, montage-démontage.' },
+  { cat:'module', label:'Pneumatique / Hydraulique',  start: d('2026-09-18'), end: addDays(d('2026-09-18'),96),  note:'Circuits pneumatiques et hydrauliques industriels.' },
+  { cat:'module', label:'Module Automatisme',         start: d('2026-10-27'), end: addDays(d('2026-10-27'),57),  note:'Automates programmables, grafcet, supervision.' },
+
+  // HABILITATIONS
+  { cat:'habilit', label:'Habilitation B1',  start: d('2026-11-16'), end: addDays(d('2026-11-16'),4), note:'Exécutant électricien basse tension.' },
+  { cat:'habilit', label:'Habilitation B2V', start: d('2026-11-16'), end: addDays(d('2026-11-16'),4), note:'Chargé de travaux BT avec voisinage.' },
+  { cat:'habilit', label:'Habilitation BR',  start: d('2026-11-16'), end: addDays(d('2026-11-16'),4), note:'Chargé d\'intervention BT.' },
+  { cat:'habilit', label:'Habilitation BC',  start: d('2026-11-16'), end: addDays(d('2026-11-16'),4), note:'Chargé de consignation BT.' },
+
+  // SOFT SKILLS
+  { cat:'soft', label:'Atelier CV',                   start: d('2026-11-23'), end: addDays(d('2026-11-23'),1), note:'Rédaction et mise en forme du CV.' },
+  { cat:'soft', label:'Atelier LinkedIn',             start: d('2026-11-30'), end: addDays(d('2026-11-30'),1), note:'Optimiser son profil LinkedIn.' },
+  { cat:'soft', label:'Atelier Speech',               start: d('2026-12-07'), end: addDays(d('2026-12-07'),1), note:'Présentation orale et prise de parole.' },
+  { cat:'soft', label:'Atelier Décryptage entretien', start: d('2026-12-14'), end: addDays(d('2026-12-14'),1), note:'Techniques et grilles d\'entretien.' },
+
+  // STAGE
+  { cat:'stage', label:'Recherche de stage', start: d('2026-11-24'), end: addDays(d('2026-11-24'),29), note:'Prospection et candidatures entreprises.' },
+  { cat:'stage', label:'Stage en entreprise', start: d('2027-01-05'), end: d('2027-03-05'),            note:'Stage pratique en milieu industriel — 60 jours.' },
+
+  // PROJET TSMI
+  { cat:'projet', label:'Projet TSMI', start: d('2027-03-06'), end: d('2027-05-04'), note:'Projet de fin de formation — 60 jours.' },
+
+  // POST STAGE MODULES
+  { cat:'postStage', label:'Suite modules (Méca, Pneuma, Auto, Élec)', start: d('2027-01-02'), end: addDays(d('2027-01-02'),83), note:'Continuation des modules techniques en parallèle.' },
+
+  // CERTIFICATIONS
+  { cat:'certif', label:'Passage certifications', start: d('2027-03-15'), end: addDays(d('2027-03-15'),11), note:'Épreuves de certification TSMI.' },
+  { cat:'certif', label:'🎓 Validation TSMI',      start: d('2027-06-01'), end: addDays(d('2027-06-01'),15), note:'Validation finale du titre TSMI.' },
 ];
 
-/* ═══ ROWS DATA ═══════════════════════════════════════════════ */
-const ROWS=[
-  /* PRÉPA & JALONS */
-  {k:'cat', cat:'prepa'},
-  {k:'task',cat:'prepa', label:'Intégration et immersion',          s:D(2026,6,4),   dur:30,  note:'Phase d\'accueil et découverte\ndu programme TSMI (30j)'},
-  {k:'task',cat:'prepa', label:'⚡ Habilitation B0/H0(V)',           s:D(2026,6,9),   dur:1,   note:'✅ Déjà validée\nHabilitation électrique de base', val:true},
-  {k:'ms',  cat:'prepa', label:'🎤 Soutenance orale',                date:D(2026,6,24), note:'Présentation devant le jury TSMI\nDépend : Intégration et immersion'},
-  {k:'ms',  cat:'prepa', label:'🚀 Entrée en filière',               date:D(2026,7,4),  note:'Début officiel du programme TSMI\nDébut des modules techniques'},
+// ─── LAYOUT CONSTANTS ────────────────────────────────────────────────────────
 
-  /* MODULES TECHNIQUES */
-  {k:'cat', cat:'modules'},
-  {k:'task',cat:'modules', label:'Module Électrique — Base',         s:D(2026,7,4),   dur:14,  note:'Fondamentaux électriques (14j)\nDépend : Entrée en filière'},
-  {k:'task',cat:'modules', label:'Module Électrique — Approfond.',   s:D(2026,7,18),  dur:14,  note:'Approfondissement électrique (14j)\nDépend : Module Élec. Base'},
-  {k:'task',cat:'modules', label:'Module Électrique — Suite',        s:D(2026,8,17),  dur:128, note:'Continuation module électrique (128j)\nDépend : Approfondissement'},
-  {k:'task',cat:'modules', label:'Module Mécanique',                 s:D(2026,8,17),  dur:128, note:'Module mécanique industrielle (128j)\nDépend : Module Électrique'},
-  {k:'task',cat:'modules', label:'Module Pneumatique / Hydraulique', s:D(2026,9,18),  dur:96,  note:'Pneumatique & hydraulique (96j)\nDépend : Module Mécanique'},
-  {k:'task',cat:'modules', label:'Module Automatisme',               s:D(2026,10,27), dur:57,  note:'Automatisme & régulation (57j)\nDépend : Pneuma / Hydraulique'},
+const ROW_H   = 32;   // height of each row
+const CAT_H   = 28;   // height of category header row
+const HDR_H   = 62;   // header height (months + days stripe)
+const PAD     = 6;    // bar vertical padding
+const BAR_R   = 4;    // bar border radius
+const MS_R    = 7;    // milestone diamond half-size
 
-  /* HABILITATIONS */
-  {k:'cat', cat:'habilitations'},
-  {k:'task',cat:'habilitations', label:'Habilitation B1',  s:D(2026,11,16), dur:4, note:'Habilitation électrique B1 (4j)'},
-  {k:'task',cat:'habilitations', label:'Habilitation B2V', s:D(2026,11,16), dur:4, note:'Habilitation électrique B2V (4j)'},
-  {k:'task',cat:'habilitations', label:'Habilitation BR',  s:D(2026,11,16), dur:4, note:'Habilitation électrique BR (4j)'},
-  {k:'task',cat:'habilitations', label:'Habilitation BC',  s:D(2026,11,16), dur:4, note:'Habilitation électrique BC (4j)'},
-
-  /* ATELIERS SOFT SKILLS */
-  {k:'cat', cat:'ateliers'},
-  {k:'task',cat:'ateliers', label:'Atelier CV',                     s:D(2026,11,23), dur:1, note:'Rédaction du CV professionnel'},
-  {k:'task',cat:'ateliers', label:'Atelier LinkedIn',               s:D(2026,11,30), dur:1, note:'Optimisation du profil LinkedIn'},
-  {k:'task',cat:'ateliers', label:'Atelier Speech',                 s:D(2026,12,7),  dur:1, note:'Techniques de pitch et présentation orale'},
-  {k:'task',cat:'ateliers', label:'Atelier Décryptage entretien',   s:D(2026,12,14), dur:1, note:'Préparation aux entretiens d\'embauche'},
-
-  /* STAGE & RECHERCHE */
-  {k:'cat', cat:'stage'},
-  {k:'task',cat:'stage', label:'Recherche de stage',                s:D(2026,11,24), dur:29, note:'Prospection, candidatures, relances (29j)'},
-  {k:'task',cat:'stage', label:'Stage en entreprise',               s:D(2027,1,5),   dur:60, note:'Immersion professionnelle en entreprise (60j)'},
-
-  /* PROJET TSMI */
-  {k:'cat', cat:'projet'},
-  {k:'task',cat:'projet', label:'Projet TSMI',                      s:D(2027,1,1),   dur:60, note:'Projet technique TSMI (60j)\nEn parallèle des modules post-stage\nDépend : Modules techniques terminés'},
-
-  /* MODULES POST-STAGE */
-  {k:'cat', cat:'post_stage'},
-  {k:'task',cat:'post_stage', label:'Suite modules (Méca, Pneuma, Auto, Élec)', s:D(2027,1,2), dur:83, note:'Continuation des modules techniques (83j)'},
-
-  /* CERTIFICATIONS */
-  {k:'cat', cat:'certifications'},
-  {k:'task',cat:'certifications', label:'Passage certifications',   s:D(2027,3,15),  dur:11, note:'Épreuves de certification TSMI (11j)'},
-  {k:'task',cat:'certifications', label:'🎓 Validation TSMI',       s:D(2027,6,1),   dur:15, note:'Validation finale et obtention\ndu diplôme TSMI 🏆'},
-];
-
-/* ═══ HELPERS ═════════════════════════════════════════════════ */
-function off(date){
-  const a=new Date(date.getFullYear(),date.getMonth(),date.getDate());
-  const b=new Date(START.getFullYear(),START.getMonth(),START.getDate());
-  return Math.round((a-b)/86400000);
-}
-
-function fmt(date){
-  return date.toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'});
-}
-
-function endDate(row){
-  const e=new Date(row.s);
-  e.setDate(e.getDate()+row.dur-1);
-  return e;
-}
-
-/* Compute total calendar width */
-let maxOff=off(D(2027,6,20));
-ROWS.forEach(r=>{
-  if(r.k==='task') maxOff=Math.max(maxOff,off(r.s)+r.dur-1);
-  else if(r.k==='ms') maxOff=Math.max(maxOff,off(r.date));
-});
-const TOTAL=maxOff+35;
-
-let PPD=3.5;
-const X=d=>off(d)*PPD;
-const W=()=>TOTAL*PPD;
-
-/* ═══ DOM REFS ════════════════════════════════════════════════ */
-const $li=document.getElementById('li');
-const $lb=document.getElementById('lb');
-const $rb=document.getElementById('rb');
-const $gd=document.getElementById('gd');
-const $ms=document.getElementById('ms');
-const $ws=document.getElementById('ws');
-const $hi=document.getElementById('hi');
-const $rh=document.getElementById('rh');
-const $tt=document.getElementById('tt');
-const $zoom=document.getElementById('zoom');
-const $zv=document.getElementById('zv');
-
-const MN=['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.','Oct.','Nov.','Déc.'];
-
-/* ═══ BUILD HEADER ════════════════════════════════════════════ */
-function buildHeader(){
-  $ms.innerHTML='';$ws.innerHTML='';
-  $hi.style.width=W()+'px';
-
-  const chartEnd=new Date(START.getTime()+TOTAL*86400000);
-  let cur=new Date(START.getFullYear(),START.getMonth(),1);
-
-  while(cur<=chartEnd){
-    const mS=cur<START?START:cur;
-    const mE=new Date(cur.getFullYear(),cur.getMonth()+1,1);
-    const days=Math.round((mE-mS)/86400000);
-    if(days>0){
-      const el=document.createElement('div');
-      el.className='mc';
-      el.style.left=(off(mS)*PPD)+'px';
-      el.style.width=(days*PPD)+'px';
-      el.textContent=MN[cur.getMonth()]+' '+cur.getFullYear();
-      $ms.appendChild(el);
-    }
-    cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);
-  }
-
-  for(let day=0;day<TOTAL;day+=7){
-    const dt=new Date(START.getTime()+day*86400000);
-    const w=Math.min(7,TOTAL-day)*PPD;
-    const el=document.createElement('div');
-    el.className='wc';
-    el.style.left=(day*PPD)+'px';
-    el.style.width=w+'px';
-    if(w>=16) el.textContent=dt.getDate()+'/'+(dt.getMonth()+1);
-    $ws.appendChild(el);
-  }
-
-  // Today marker in header
-  const hTd=document.createElement('div');
-  hTd.className='hdr-today';
-  hTd.style.left=X(TODAY)+'px';
-  $hi.appendChild(hTd);
-}
-
-/* ═══ BUILD LEFT PANEL ════════════════════════════════════════ */
-function buildLeft(){
-  $li.innerHTML='';
-  ROWS.forEach(r=>{
-    const el=document.createElement('div');
-    const col=CATS[r.cat].color;
-    el.className='lr'+(r.k==='cat'?' cath':r.k==='ms'?' msr':'');
-    if(r.k==='cat'){
-      el.innerHTML=`<span class="rdot" style="background:${col}28;border:1.5px solid ${col}70"></span>`+
-                   `<span class="rlbl">${CATS[r.cat].label}</span>`;
-    } else if(r.k==='task'){
-      el.innerHTML=`<span class="rdot" style="background:${col}"></span>`+
-                   `<span class="rlbl">${r.label}</span>`;
-    } else {
-      el.innerHTML=`<span class="rdia" style="border-color:${col}"></span>`+
-                   `<span class="rlbl">${r.label}</span>`;
-    }
-    $li.appendChild(el);
-  });
-}
-
-/* ═══ BUILD GRID ══════════════════════════════════════════════ */
-function buildGrid(){
-  $gd.innerHTML='';
-  $gd.style.width=W()+'px';
-  $gd.style.height=(ROWS.length*ROW_H)+'px';
-
-  /* Month vertical lines */
-  const chartEnd=new Date(START.getTime()+TOTAL*86400000);
-  let cur=new Date(START.getFullYear(),START.getMonth()+1,1);
-  while(cur<=chartEnd){
-    const o=off(cur);
-    if(o>0&&o<TOTAL){
-      const vl=document.createElement('div');
-      vl.className='vgm';
-      vl.style.left=(o*PPD)+'px';
-      $gd.appendChild(vl);
-    }
-    cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);
-  }
-
-  /* Week lines (every 7 days) */
-  for(let day=7;day<TOTAL;day+=7){
-    const vl=document.createElement('div');
-    vl.className='vgw';
-    vl.style.left=(day*PPD)+'px';
-    $gd.appendChild(vl);
-  }
-
-  /* Holiday overlays */
-  HOL.forEach(h=>{
-    const x1=off(h.s)*PPD;
-    const x2=(off(h.e)+1)*PPD;
-    const el=document.createElement('div');
-    el.className='hz';
-    el.style.left=x1+'px';
-    el.style.width=(x2-x1)+'px';
-    // Add label inside if wide enough
-    if((x2-x1)>60){
-      el.style.display='flex';
-      el.style.alignItems='flex-end';
-      el.style.paddingBottom='4px';
-      el.style.paddingLeft='4px';
-      el.style.fontSize='.56rem';
-      el.style.color='rgba(100,116,139,.7)';
-      el.style.fontWeight='600';
-      el.style.letterSpacing='.03em';
-      el.textContent=h.lab;
-    }
-    $gd.appendChild(el);
-  });
-
-  /* Today line */
-  const tdl=document.createElement('div');
-  tdl.id='tdl';
-  tdl.style.left=X(TODAY)+'px';
-  $gd.appendChild(tdl);
-
-  /* Task rows */
-  ROWS.forEach((r,i)=>{
-    const row=document.createElement('div');
-    row.className='row'+(r.k==='cat'?' cath':i%2===1?' alt':'');
-    row.style.width=W()+'px';
-
-    if(r.k==='task'){
-      const cat=CATS[r.cat];
-      const bW=Math.max(r.dur*PPD,4);
-      const eD=endDate(r);
-      const bar=document.createElement('div');
-      bar.className='bar'+(r.val?' val':'');
-      bar.style.left=X(r.s)+'px';
-      bar.style.width=bW+'px';
-      bar.style.background=cat.color;
-      bar.textContent=r.label;
-      bar.dataset.type='task';
-      bar.dataset.n=r.label;
-      bar.dataset.c=cat.label;
-      bar.dataset.col=cat.color;
-      bar.dataset.s=fmt(r.s);
-      bar.dataset.e=fmt(eD);
-      bar.dataset.dur=r.dur;
-      bar.dataset.note=r.note||'';
-      row.appendChild(bar);
-
-    } else if(r.k==='ms'){
-      const cat=CATS[r.cat];
-      const dm=document.createElement('div');
-      dm.className='dm';
-      dm.style.left=X(r.date)+'px';
-      dm.style.borderColor=cat.color;
-      dm.style.color=cat.color;
-      dm.dataset.type='ms';
-      dm.dataset.n=r.label;
-      dm.dataset.c=cat.label;
-      dm.dataset.col=cat.color;
-      dm.dataset.dt=fmt(r.date);
-      dm.dataset.note=r.note||'';
-      row.appendChild(dm);
-    }
-
-    $gd.appendChild(row);
-  });
-}
-
-/* ═══ SCROLL SYNC ═════════════════════════════════════════════ */
-function initScroll(){
-  $rb.addEventListener('scroll',()=>{
-    $hi.style.transform=`translateX(-${$rb.scrollLeft}px)`;
-    $li.style.transform=`translateY(-${$rb.scrollTop}px)`;
-  });
-}
-
-/* ═══ TOOLTIP ═════════════════════════════════════════════════ */
-function initTooltip(){
-  document.addEventListener('mousemove',e=>{
-    const el=e.target.closest('.bar,.dm');
-    if(!el){$tt.classList.remove('show');return;}
-    const D2=el.dataset;
-    const isMs=D2.type==='ms';
-    let h='';
-    h+=`<div class="ttb" style="background:${D2.col}20;color:${D2.col};border:1px solid ${D2.col}45">`;
-    h+=isMs?'◆ Jalon':'■ '+D2.c;
-    h+='</div>';
-    h+=`<div class="ttn">${D2.n}</div>`;
-    if(isMs){
-      h+=`<div class="ttl">📅 <b>${D2.dt}</b></div>`;
-    } else {
-      h+=`<div class="ttl">📅 Début&nbsp;: <b>${D2.s}</b></div>`;
-      h+=`<div class="ttl">🏁 Fin&nbsp;&nbsp;&nbsp;: <b>${D2.e}</b></div>`;
-      h+=`<div class="ttl">⏱ Durée : <b>${D2.dur} jours calendaires</b></div>`;
-    }
-    if(D2.note) h+=`<div class="ttnote">${D2.note}</div>`;
-    $tt.innerHTML=h;
-    $tt.classList.add('show');
-    const tw=268,th=190;
-    let tx=e.clientX+16, ty=e.clientY-14;
-    if(tx+tw>window.innerWidth-6) tx=e.clientX-tw-16;
-    if(ty+th>window.innerHeight-6) ty=e.clientY-th;
-    $tt.style.left=Math.max(4,tx)+'px';
-    $tt.style.top=Math.max(4,ty)+'px';
-  });
-  document.addEventListener('mouseleave',()=>$tt.classList.remove('show'));
-}
-
-/* ═══ ZOOM ════════════════════════════════════════════════════ */
-function initZoom(){
-  $zoom.addEventListener('input',()=>{
-    PPD=parseFloat($zoom.value);
-    $zv.textContent=PPD.toFixed(1)+'×';
-    const ratio=$rb.scrollLeft/Math.max($rb.scrollWidth,1);
-    buildHeader();
-    buildGrid();
-    requestAnimationFrame(()=>{
-      $rb.scrollLeft=ratio*$rb.scrollWidth;
-      $hi.style.transform=`translateX(-${$rb.scrollLeft}px)`;
+// Build row structure
+function buildRows() {
+  const rows = [];
+  const catOrder = ['prep','module','habilit','soft','stage','postStage','projet','certif'];
+  catOrder.forEach(catKey => {
+    const tasks = TASKS.filter(t => t.cat === catKey);
+    if (!tasks.length) return;
+    rows.push({ type: 'cat', catKey, label: CATS[catKey].label, color: CATS[catKey].color });
+    tasks.forEach(t => {
+      rows.push({ type: 'task', task: t, color: CATS[t.cat].color });
     });
   });
+  return rows;
 }
 
-/* ═══ SCROLL TO TODAY ═════════════════════════════════════════ */
-function scrollToToday(){
-  $rb.scrollTo({left:Math.max(0,X(TODAY)-180),behavior:'smooth'});
+// ─── RENDER ──────────────────────────────────────────────────────────────────
+
+let zoomPx = 90; // px per 100 days → we'll use dayPx = zoomPx/100
+
+function dayPx() { return zoomPx / 100; }
+
+function dateToX(date) {
+  const diff = (date - START) / 86400000;
+  return diff * dayPx();
 }
 
-/* ═══ INIT ════════════════════════════════════════════════════ */
-buildHeader();
-buildLeft();
-buildGrid();
-initScroll();
-initTooltip();
-initZoom();
-document.getElementById('btn-today').addEventListener('click',scrollToToday);
-requestAnimationFrame(()=>setTimeout(scrollToToday,80));
+function totalDays() {
+  return (END - START) / 86400000;
+}
 
-})();
+function totalWidth() {
+  return totalDays() * dayPx();
+}
+
+const rows = buildRows();
+const CHART_H = rows.reduce((acc, r) => acc + (r.type === 'cat' ? CAT_H : ROW_H), 0);
+
+// ─── LABEL PANEL ─────────────────────────────────────────────────────────────
+
+function renderLabels() {
+  const body = document.getElementById('rowLabelsBody');
+  body.innerHTML = '';
+  let totalH = 0;
+  rows.forEach(r => {
+    const h = r.type === 'cat' ? CAT_H : ROW_H;
+    const div = document.createElement('div');
+    div.className = r.type === 'cat' ? 'row-label cat-header' : 'row-label';
+    div.style.height = h + 'px';
+    div.style.minHeight = h + 'px';
+
+    if (r.type === 'task') {
+      const dot = document.createElement('span');
+      dot.className = 'label-dot';
+      dot.style.background = r.color;
+      div.appendChild(dot);
+    }
+
+    const span = document.createElement('span');
+    span.textContent = r.type === 'cat' ? r.label : r.task.label;
+    span.style.overflow = 'hidden';
+    span.style.textOverflow = 'ellipsis';
+    span.style.whiteSpace = 'nowrap';
+    div.appendChild(span);
+
+    body.appendChild(div);
+    totalH += h;
+  });
+}
+
+// ─── SVG HEADER ──────────────────────────────────────────────────────────────
+
+function renderHeader() {
+  const svg = document.getElementById('headerSvg');
+  const W = totalWidth();
+  svg.setAttribute('width', W);
+  svg.setAttribute('height', HDR_H);
+  svg.innerHTML = '';
+
+  // Month bands
+  let cur = new Date(START);
+  cur.setDate(1);
+  if (cur < START) { cur.setMonth(cur.getMonth()+1); cur.setDate(1); }
+
+  const monthNames = ['Jan','Fév','Mar','Apr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc'];
+
+  // Draw month labels (top stripe: 34px)
+  let mc = new Date(START);
+  mc.setDate(1);
+  while (mc <= END) {
+    const nx = new Date(mc.getFullYear(), mc.getMonth()+1, 1);
+    const x1 = Math.max(0, dateToX(mc));
+    const x2 = Math.min(W, dateToX(nx));
+    if (x2 > x1) {
+      // alternating band
+      const band = document.createElementNS('http://www.w3.org/2000/svg','rect');
+      band.setAttribute('x', x1);
+      band.setAttribute('y', 0);
+      band.setAttribute('width', x2 - x1);
+      band.setAttribute('height', 34);
+      band.setAttribute('fill', mc.getMonth()%2===0 ? '#f8fafc' : '#fff');
+      svg.appendChild(band);
+
+      const label = document.createElementNS('http://www.w3.org/2000/svg','text');
+      label.setAttribute('x', x1 + (x2-x1)/2);
+      label.setAttribute('y', 21);
+      label.setAttribute('text-anchor','middle');
+      label.setAttribute('font-size','11');
+      label.setAttribute('font-weight','600');
+      label.setAttribute('fill','#475569');
+      label.setAttribute('font-family','Segoe UI, system-ui, sans-serif');
+      label.textContent = monthNames[mc.getMonth()] + ' ' + mc.getFullYear();
+      svg.appendChild(label);
+    }
+    mc = nx;
+  }
+
+  // Separator line
+  const sep = document.createElementNS('http://www.w3.org/2000/svg','line');
+  sep.setAttribute('x1',0); sep.setAttribute('y1',34);
+  sep.setAttribute('x2',W); sep.setAttribute('y2',34);
+  sep.setAttribute('stroke','#e2e8f0'); sep.setAttribute('stroke-width',1);
+  svg.appendChild(sep);
+
+  // Week markers (bottom stripe: 34→62)
+  let wd = new Date(START);
+  // align to monday
+  while (wd.getDay() !== 1) wd.setDate(wd.getDate()+1);
+  while (wd <= END) {
+    const x = dateToX(wd);
+    const tick = document.createElementNS('http://www.w3.org/2000/svg','line');
+    tick.setAttribute('x1', x); tick.setAttribute('y1', 34);
+    tick.setAttribute('x2', x); tick.setAttribute('y2', 62);
+    tick.setAttribute('stroke','#e2e8f0'); tick.setAttribute('stroke-width',1);
+    svg.appendChild(tick);
+
+    // Only show date label if enough space
+    if (dayPx() >= 0.6) {
+      const lbl = document.createElementNS('http://www.w3.org/2000/svg','text');
+      lbl.setAttribute('x', x + 3);
+      lbl.setAttribute('y', 54);
+      lbl.setAttribute('font-size','9');
+      lbl.setAttribute('fill','#94a3b8');
+      lbl.setAttribute('font-family','Segoe UI, system-ui, sans-serif');
+      lbl.textContent = wd.getDate() + '/' + (wd.getMonth()+1);
+      svg.appendChild(lbl);
+    }
+    wd.setDate(wd.getDate()+7);
+  }
+
+  // Bottom border
+  const bot = document.createElementNS('http://www.w3.org/2000/svg','line');
+  bot.setAttribute('x1',0); bot.setAttribute('y1',HDR_H-1);
+  bot.setAttribute('x2',W); bot.setAttribute('y2',HDR_H-1);
+  bot.setAttribute('stroke','#e2e8f0'); bot.setAttribute('stroke-width',1);
+  svg.appendChild(bot);
+}
+
+// ─── SVG BODY ────────────────────────────────────────────────────────────────
+
+function renderBody() {
+  const svg = document.getElementById('bodySvg');
+  const W = totalWidth();
+  svg.setAttribute('width', W);
+  svg.setAttribute('height', CHART_H);
+  svg.innerHTML = '';
+
+  // Holiday backgrounds
+  HOLIDAYS.forEach(h => {
+    const x1 = dateToX(h.start);
+    const endD = new Date(h.end);
+    endD.setDate(endD.getDate()+1);
+    const x2 = dateToX(endD);
+    const rect = document.createElementNS('http://www.w3.org/2000/svg','rect');
+    rect.setAttribute('x', x1);
+    rect.setAttribute('y', 0);
+    rect.setAttribute('width', x2 - x1);
+    rect.setAttribute('height', CHART_H);
+    rect.setAttribute('fill', '#f1f5f9');
+    rect.setAttribute('opacity', '0.8');
+    svg.appendChild(rect);
+
+    // Holiday label
+    const mid = (x1 + x2) / 2;
+    const lbl = document.createElementNS('http://www.w3.org/2000/svg','text');
+    lbl.setAttribute('x', mid);
+    lbl.setAttribute('y', 16);
+    lbl.setAttribute('text-anchor','middle');
+    lbl.setAttribute('font-size','9');
+    lbl.setAttribute('fill','#9ca3af');
+    lbl.setAttribute('font-family','Segoe UI, system-ui, sans-serif');
+    lbl.setAttribute('writing-mode','horizontal-tb');
+    // Rotate label if band too narrow
+    if (x2 - x1 < 30) {
+      lbl.setAttribute('transform', `rotate(-90, ${mid}, 16)`);
+      lbl.setAttribute('x', mid);
+      lbl.setAttribute('y', 80);
+    }
+    lbl.textContent = h.label;
+    svg.appendChild(lbl);
+  });
+
+  // Row grid lines and bars
+  let y = 0;
+  rows.forEach((r, ri) => {
+    const h = r.type === 'cat' ? CAT_H : ROW_H;
+
+    // Row background
+    if (r.type === 'cat') {
+      const bg = document.createElementNS('http://www.w3.org/2000/svg','rect');
+      bg.setAttribute('x', 0);
+      bg.setAttribute('y', y);
+      bg.setAttribute('width', W);
+      bg.setAttribute('height', h);
+      bg.setAttribute('fill', '#f8fafc');
+      svg.appendChild(bg);
+
+      // Category label strip
+      const catLine = document.createElementNS('http://www.w3.org/2000/svg','line');
+      catLine.setAttribute('x1', 0); catLine.setAttribute('y1', y+h-1);
+      catLine.setAttribute('x2', W); catLine.setAttribute('y2', y+h-1);
+      catLine.setAttribute('stroke', '#e2e8f0'); catLine.setAttribute('stroke-width', 1);
+      svg.appendChild(catLine);
+
+      // Color accent bar on left
+      const accent = document.createElementNS('http://www.w3.org/2000/svg','rect');
+      accent.setAttribute('x', 0);
+      accent.setAttribute('y', y + 4);
+      accent.setAttribute('width', 3);
+      accent.setAttribute('height', h - 8);
+      accent.setAttribute('fill', r.color);
+      accent.setAttribute('rx', 1);
+      svg.appendChild(accent);
+
+    } else {
+      // Zebra
+      const zebra = document.createElementNS('http://www.w3.org/2000/svg','rect');
+      zebra.setAttribute('x', 0);
+      zebra.setAttribute('y', y);
+      zebra.setAttribute('width', W);
+      zebra.setAttribute('height', h);
+      zebra.setAttribute('fill', ri % 2 === 0 ? '#fff' : '#fafafa');
+      svg.appendChild(zebra);
+
+      // Row separator
+      const rowLine = document.createElementNS('http://www.w3.org/2000/svg','line');
+      rowLine.setAttribute('x1', 0); rowLine.setAttribute('y1', y+h-1);
+      rowLine.setAttribute('x2', W); rowLine.setAttribute('y2', y+h-1);
+      rowLine.setAttribute('stroke', '#f1f5f9'); rowLine.setAttribute('stroke-width', 1);
+      svg.appendChild(rowLine);
+
+      const t = r.task;
+
+      if (t.milestone) {
+        // Diamond milestone
+        const cx = dateToX(t.start);
+        const cy = y + h / 2;
+        const s = MS_R;
+        const diamond = document.createElementNS('http://www.w3.org/2000/svg','polygon');
+        diamond.setAttribute('points', `${cx},${cy-s} ${cx+s},${cy} ${cx},${cy+s} ${cx-s},${cy}`);
+        diamond.setAttribute('fill', r.color);
+        diamond.setAttribute('class', 'task-bar');
+        diamond.dataset.label  = t.label;
+        diamond.dataset.start  = fmtDate(t.start);
+        diamond.dataset.end    = fmtDate(t.start);
+        diamond.dataset.dur    = '1';
+        diamond.dataset.note   = t.note || '';
+        svg.appendChild(diamond);
+
+        // Milestone text label
+        const mlbl = document.createElementNS('http://www.w3.org/2000/svg','text');
+        mlbl.setAttribute('x', cx + s + 4);
+        mlbl.setAttribute('y', cy + 4);
+        mlbl.setAttribute('font-size', '10');
+        mlbl.setAttribute('fill', r.color);
+        mlbl.setAttribute('font-weight', '600');
+        mlbl.setAttribute('font-family', 'Segoe UI, system-ui, sans-serif');
+        mlbl.textContent = fmtDate(t.start);
+        svg.appendChild(mlbl);
+
+      } else {
+        // Bar
+        const bx = dateToX(t.start);
+        const endD = new Date(t.end);
+        endD.setDate(endD.getDate()); // inclusive
+        const bw = Math.max(dateToX(endD) - bx, 4);
+        const by = y + PAD;
+        const bh = h - PAD * 2;
+
+        // Shadow
+        const shadow = document.createElementNS('http://www.w3.org/2000/svg','rect');
+        shadow.setAttribute('x', bx + 1);
+        shadow.setAttribute('y', by + 1);
+        shadow.setAttribute('width', bw);
+        shadow.setAttribute('height', bh);
+        shadow.setAttribute('rx', BAR_R);
+        shadow.setAttribute('fill', 'rgba(0,0,0,0.06)');
+        svg.appendChild(shadow);
+
+        const bar = document.createElementNS('http://www.w3.org/2000/svg','rect');
+        bar.setAttribute('x', bx);
+        bar.setAttribute('y', by);
+        bar.setAttribute('width', bw);
+        bar.setAttribute('height', bh);
+        bar.setAttribute('rx', BAR_R);
+        bar.setAttribute('fill', r.color);
+        bar.setAttribute('class', 'task-bar');
+        bar.style.cursor = 'pointer';
+
+        const dur = Math.round((t.end - t.start) / 86400000);
+        bar.dataset.label  = t.label;
+        bar.dataset.start  = fmtDate(t.start);
+        bar.dataset.end    = fmtDate(t.end);
+        bar.dataset.dur    = dur;
+        bar.dataset.note   = t.note || '';
+        svg.appendChild(bar);
+
+        // Text inside bar if wide enough
+        if (bw > 60) {
+          const txt = document.createElementNS('http://www.w3.org/2000/svg','text');
+          txt.setAttribute('x', bx + 7);
+          txt.setAttribute('y', by + bh/2 + 4);
+          txt.setAttribute('font-size', '10');
+          txt.setAttribute('fill', '#fff');
+          txt.setAttribute('font-weight', '500');
+          txt.setAttribute('font-family', 'Segoe UI, system-ui, sans-serif');
+          txt.style.pointerEvents = 'none';
+          // Truncate label for narrow bars
+          const rawLabel = t.label.replace(/^[★⚡🎓]\s*/,'');
+          txt.textContent = bw > 120 ? rawLabel : rawLabel.substring(0,Math.floor(bw/7.5)) + (rawLabel.length > Math.floor(bw/7.5) ? '…' : '');
+          svg.appendChild(txt);
+        }
+      }
+    }
+
+    y += h;
+  });
+
+  // TODAY line
+  const tx = dateToX(TODAY);
+  const todayLine = document.createElementNS('http://www.w3.org/2000/svg','line');
+  todayLine.setAttribute('x1', tx);
+  todayLine.setAttribute('y1', 0);
+  todayLine.setAttribute('x2', tx);
+  todayLine.setAttribute('y2', CHART_H);
+  todayLine.setAttribute('stroke', '#dc2626');
+  todayLine.setAttribute('stroke-width', 2);
+  todayLine.setAttribute('stroke-dasharray', '5,4');
+  svg.appendChild(todayLine);
+
+  // Today label
+  const todayLbl = document.createElementNS('http://www.w3.org/2000/svg','text');
+  todayLbl.setAttribute('x', tx + 4);
+  todayLbl.setAttribute('y', 14);
+  todayLbl.setAttribute('font-size', '9.5');
+  todayLbl.setAttribute('fill', '#dc2626');
+  todayLbl.setAttribute('font-weight', '700');
+  todayLbl.setAttribute('font-family', 'Segoe UI, system-ui, sans-serif');
+  todayLbl.textContent = '23/06';
+  svg.appendChild(todayLbl);
+}
+
+// ─── TOOLTIP ─────────────────────────────────────────────────────────────────
+
+const tooltip = document.getElementById('tooltip');
+
+document.getElementById('bodySvg').addEventListener('mousemove', function(e) {
+  const el = e.target.closest('.task-bar');
+  if (!el) { tooltip.style.display = 'none'; return; }
+
+  const label  = el.dataset.label;
+  const start  = el.dataset.start;
+  const end    = el.dataset.end;
+  const dur    = el.dataset.dur;
+  const note   = el.dataset.note;
+
+  let html = `<strong>${label}</strong>`;
+  html += `📅 Début : ${start}<br>`;
+  if (start !== end) html += `🏁 Fin : ${end}<br>`;
+  if (dur > 1) html += `⏱ Durée : ${dur} jours<br>`;
+  if (note) html += `<span style="color:#94a3b8;font-size:.72rem">${note}</span>`;
+
+  tooltip.innerHTML = html;
+  tooltip.style.display = 'block';
+
+  const tx = e.clientX + 14;
+  const ty = e.clientY - 10;
+  const tipW = 280, tipH = 100;
+  tooltip.style.left = (tx + tipW > window.innerWidth ? tx - tipW - 28 : tx) + 'px';
+  tooltip.style.top  = (ty + tipH > window.innerHeight ? ty - tipH : ty) + 'px';
+});
+
+document.getElementById('bodySvg').addEventListener('mouseleave', () => {
+  tooltip.style.display = 'none';
+});
+
+// ─── SCROLL SYNC ─────────────────────────────────────────────────────────────
+
+const bodyScroll  = document.getElementById('chartBodyScroll');
+const headerScroll = document.getElementById('chartHeaderScroll');
+
+bodyScroll.addEventListener('scroll', () => {
+  headerScroll.scrollLeft = bodyScroll.scrollLeft;
+  document.getElementById('rowLabelsBody').scrollTop = bodyScroll.scrollTop;
+});
+
+// ─── SCROLL TO TODAY ─────────────────────────────────────────────────────────
+
+function scrollToToday() {
+  const tx = dateToX(TODAY);
+  const viewW = bodyScroll.clientWidth;
+  bodyScroll.scrollLeft = Math.max(0, tx - viewW / 2);
+}
+
+// ─── ZOOM ────────────────────────────────────────────────────────────────────
+
+document.getElementById('zoomSlider').addEventListener('input', function() {
+  zoomPx = parseInt(this.value);
+  document.getElementById('zoomLabel').textContent = zoomPx + '%';
+  const scrollRatio = bodyScroll.scrollLeft / (bodyScroll.scrollWidth || 1);
+  renderHeader();
+  renderBody();
+  // Restore scroll position proportionally
+  setTimeout(() => {
+    bodyScroll.scrollLeft = scrollRatio * bodyScroll.scrollWidth;
+    headerScroll.scrollLeft = bodyScroll.scrollLeft;
+  }, 0);
+});
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+
+function fmtDate(d) {
+  return String(d.getDate()).padStart(2,'0') + '/' +
+         String(d.getMonth()+1).padStart(2,'0') + '/' +
+         d.getFullYear();
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+
+function init() {
+  renderLabels();
+  renderHeader();
+  renderBody();
+
+  // Set body SVG height to fill scroll
+  document.getElementById('bodySvg').style.display = 'block';
+
+  // Sync label panel height
+  const labelBody = document.getElementById('rowLabelsBody');
+  labelBody.style.height = bodyScroll.clientHeight + 'px';
+
+  // Auto scroll to today on load
+  setTimeout(scrollToToday, 100);
+}
+
+init();
+
+window.addEventListener('resize', () => {
+  document.getElementById('rowLabelsBody').style.height = bodyScroll.clientHeight + 'px';
+});
 </script>
 </body>
 </html>
