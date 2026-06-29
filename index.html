@@ -320,7 +320,7 @@
   <div class="legend-item"><span class="legend-swatch" style="background:#ca8a04"></span>Projet TSMI</div>
   <div class="legend-item"><span class="legend-swatch" style="background:#f97316"></span>Modules Post-Stage</div>
   <div class="legend-item"><span class="legend-swatch" style="background:#d97706"></span>Certifications</div>
-  <div class="legend-item"><span class="legend-swatch holiday"></span>Congés / Fériés</div>
+  <div class="legend-item"><span class="legend-swatch" style="background:#cbd5e1;border:1.5px solid #94a3b8"></span>Congés / Fériés</div>
   <div class="legend-today"><span class="legend-line"></span>Aujourd'hui (23/06)</div>
 </div>
 
@@ -537,7 +537,7 @@ function renderHeader() {
   sep.setAttribute('stroke','#e2e8f0'); sep.setAttribute('stroke-width',1);
   svg.appendChild(sep);
 
-  // Holiday bands in header (bottom stripe 34→62)
+  // Congés dans l'en-tête : bande grise pleine sur toute la hauteur de l'en-tête
   HOLIDAYS.forEach(h => {
     const x1 = dateToX(h.start);
     const endD = new Date(h.end);
@@ -545,12 +545,24 @@ function renderHeader() {
     const x2 = dateToX(endD);
     const hRect = document.createElementNS('http://www.w3.org/2000/svg','rect');
     hRect.setAttribute('x', x1);
-    hRect.setAttribute('y', 34);
+    hRect.setAttribute('y', 0);
     hRect.setAttribute('width', x2 - x1);
-    hRect.setAttribute('height', HDR_H - 34);
-    hRect.setAttribute('fill', '#94a3b8');
-    hRect.setAttribute('opacity', '0.35');
+    hRect.setAttribute('height', HDR_H);
+    hRect.setAttribute('fill', '#cbd5e1');
     svg.appendChild(hRect);
+
+    // Étiquette mois dans l'en-tête
+    const mid = (x1 + x2) / 2;
+    const hlbl = document.createElementNS('http://www.w3.org/2000/svg','text');
+    hlbl.setAttribute('x', mid);
+    hlbl.setAttribute('y', 21);
+    hlbl.setAttribute('text-anchor','middle');
+    hlbl.setAttribute('font-size','10');
+    hlbl.setAttribute('font-weight','700');
+    hlbl.setAttribute('fill','#475569');
+    hlbl.setAttribute('font-family','Segoe UI, system-ui, sans-serif');
+    hlbl.textContent = h.label;
+    svg.appendChild(hlbl);
   });
 
   // Week markers (bottom stripe: 34→62)
@@ -595,91 +607,6 @@ function renderBody() {
   svg.setAttribute('width', W);
   svg.setAttribute('height', CHART_H);
   svg.innerHTML = '';
-
-  // ── HOLIDAY PATTERN DEF ──
-  const defs = document.createElementNS('http://www.w3.org/2000/svg','defs');
-  // Diagonal stripe pattern: white base + grey diagonal lines
-  const pattern = document.createElementNS('http://www.w3.org/2000/svg','pattern');
-  pattern.setAttribute('id','holidayStripe');
-  pattern.setAttribute('patternUnits','userSpaceOnUse');
-  pattern.setAttribute('width','10');
-  pattern.setAttribute('height','10');
-  pattern.setAttribute('patternTransform','rotate(45)');
-  const pRect = document.createElementNS('http://www.w3.org/2000/svg','rect');
-  pRect.setAttribute('width','10'); pRect.setAttribute('height','10');
-  pRect.setAttribute('fill','#e8ecf0');
-  pattern.appendChild(pRect);
-  const pLine = document.createElementNS('http://www.w3.org/2000/svg','line');
-  pLine.setAttribute('x1','0'); pLine.setAttribute('y1','0');
-  pLine.setAttribute('x2','0'); pLine.setAttribute('y2','10');
-  pLine.setAttribute('stroke','#c8d0da'); pLine.setAttribute('stroke-width','5');
-  pattern.appendChild(pLine);
-  defs.appendChild(pattern);
-  svg.appendChild(defs);
-
-  // Holiday backgrounds — drawn FIRST so bars appear on top
-  HOLIDAYS.forEach(h => {
-    const x1 = dateToX(h.start);
-    const endD = new Date(h.end);
-    endD.setDate(endD.getDate() + 1);
-    const x2 = dateToX(endD);
-    const bandW = x2 - x1;
-
-    // Striped fill
-    const rect = document.createElementNS('http://www.w3.org/2000/svg','rect');
-    rect.setAttribute('x', x1);
-    rect.setAttribute('y', 0);
-    rect.setAttribute('width', bandW);
-    rect.setAttribute('height', CHART_H);
-    rect.setAttribute('fill', 'url(#holidayStripe)');
-    svg.appendChild(rect);
-
-    // Left border
-    const borderL = document.createElementNS('http://www.w3.org/2000/svg','line');
-    borderL.setAttribute('x1', x1); borderL.setAttribute('y1', 0);
-    borderL.setAttribute('x2', x1); borderL.setAttribute('y2', CHART_H);
-    borderL.setAttribute('stroke', '#94a3b8'); borderL.setAttribute('stroke-width', '1.5');
-    borderL.setAttribute('stroke-dasharray', '4,3');
-    svg.appendChild(borderL);
-
-    // Right border
-    const borderR = document.createElementNS('http://www.w3.org/2000/svg','line');
-    borderR.setAttribute('x1', x2); borderR.setAttribute('y1', 0);
-    borderR.setAttribute('x2', x2); borderR.setAttribute('y2', CHART_H);
-    borderR.setAttribute('stroke', '#94a3b8'); borderR.setAttribute('stroke-width', '1.5');
-    borderR.setAttribute('stroke-dasharray', '4,3');
-    svg.appendChild(borderR);
-
-    // Label — always vertical, centered in the band
-    const mid = (x1 + x2) / 2;
-    const labelY = Math.min(CHART_H / 2, 140);
-
-    // Label background pill
-    const lblText = h.label;
-    const estW = Math.min(bandW - 4, 130);
-    const lblBg = document.createElementNS('http://www.w3.org/2000/svg','rect');
-    lblBg.setAttribute('x', mid - 9);
-    lblBg.setAttribute('y', labelY - estW / 2);
-    lblBg.setAttribute('width', 18);
-    lblBg.setAttribute('height', estW);
-    lblBg.setAttribute('rx', 9);
-    lblBg.setAttribute('fill', '#64748b');
-    lblBg.setAttribute('opacity', '0.92');
-    svg.appendChild(lblBg);
-
-    // Rotated label text
-    const lbl = document.createElementNS('http://www.w3.org/2000/svg','text');
-    lbl.setAttribute('x', mid);
-    lbl.setAttribute('y', labelY);
-    lbl.setAttribute('text-anchor', 'middle');
-    lbl.setAttribute('font-size', '11');
-    lbl.setAttribute('font-weight', '700');
-    lbl.setAttribute('fill', '#ffffff');
-    lbl.setAttribute('font-family', 'Segoe UI, system-ui, sans-serif');
-    lbl.setAttribute('transform', `rotate(-90, ${mid}, ${labelY})`);
-    lbl.textContent = lblText;
-    svg.appendChild(lbl);
-  });
 
   // Row grid lines and bars
   let y = 0;
@@ -839,6 +766,56 @@ function renderBody() {
   todayLbl.setAttribute('font-family', 'Segoe UI, system-ui, sans-serif');
   todayLbl.textContent = '23/06';
   svg.appendChild(todayLbl);
+
+  // ── CONGÉS — dessinés EN DERNIER pour couvrir toutes les barres ──
+  HOLIDAYS.forEach(h => {
+    const x1 = dateToX(h.start);
+    const endD = new Date(h.end);
+    endD.setDate(endD.getDate() + 1);
+    const x2 = dateToX(endD);
+    const bandW = x2 - x1;
+    const mid = (x1 + x2) / 2;
+    const labelCy = CHART_H / 2;
+
+    // Bande grise opaque par-dessus tout
+    const fill = document.createElementNS('http://www.w3.org/2000/svg','rect');
+    fill.setAttribute('x', x1);
+    fill.setAttribute('y', 0);
+    fill.setAttribute('width', bandW);
+    fill.setAttribute('height', CHART_H);
+    fill.setAttribute('fill', '#b0bec8');
+    fill.setAttribute('opacity', '0.88');
+    svg.appendChild(fill);
+
+    // Bordure gauche
+    const bL = document.createElementNS('http://www.w3.org/2000/svg','line');
+    bL.setAttribute('x1', x1); bL.setAttribute('y1', 0);
+    bL.setAttribute('x2', x1); bL.setAttribute('y2', CHART_H);
+    bL.setAttribute('stroke', '#64748b'); bL.setAttribute('stroke-width', '2');
+    svg.appendChild(bL);
+
+    // Bordure droite
+    const bR = document.createElementNS('http://www.w3.org/2000/svg','line');
+    bR.setAttribute('x1', x2); bR.setAttribute('y1', 0);
+    bR.setAttribute('x2', x2); bR.setAttribute('y2', CHART_H);
+    bR.setAttribute('stroke', '#64748b'); bR.setAttribute('stroke-width', '2');
+    svg.appendChild(bR);
+
+    // Étiquette verticale centrée
+    const lbl = document.createElementNS('http://www.w3.org/2000/svg','text');
+    lbl.setAttribute('x', mid);
+    lbl.setAttribute('y', labelCy);
+    lbl.setAttribute('text-anchor', 'middle');
+    lbl.setAttribute('dominant-baseline', 'middle');
+    lbl.setAttribute('font-size', '13');
+    lbl.setAttribute('font-weight', '700');
+    lbl.setAttribute('fill', '#1e293b');
+    lbl.setAttribute('letter-spacing', '0.5');
+    lbl.setAttribute('font-family', 'Segoe UI, system-ui, sans-serif');
+    lbl.setAttribute('transform', `rotate(-90,${mid},${labelCy})`);
+    lbl.textContent = h.label;
+    svg.appendChild(lbl);
+  });
 }
 
 // ─── TOOLTIP ─────────────────────────────────────────────────────────────────
